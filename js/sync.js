@@ -142,18 +142,21 @@
     return map;
   }
 
-  /** id 가 있는 목록 합치기 (준비물·수행평가·오답노트·휴강 등) */
-  function mergeListById(bList, lList, rList, mergeOne) {
+  /** 키가 같은 목록 합치기 (준비물·수행평가·오답노트·휴강·과목 등) */
+  function mergeList(bList, lList, rList, keyOf, mergeOne) {
     var bl = Array.isArray(bList) ? bList : [];
     var ll = Array.isArray(lList) ? lList : [];
     var rl = Array.isArray(rList) ? rList : [];
-    var bMap = idMap(bl), rMap = idMap(rl);
+    var bMap = {}, rMap = {};
+    bl.forEach(function (it) { var k = keyOf(it); if (k != null) bMap[k] = it; });
+    rl.forEach(function (it) { var k = keyOf(it); if (k != null) rMap[k] = it; });
     var used = {};
     var out = [];
 
     function push(it) {
-      if (!it || it.id == null || used[it.id]) return;
-      used[it.id] = true;
+      var k = keyOf(it);
+      if (!it || k == null || used[k]) return;
+      used[k] = true;
       out.push(it);
     }
 
@@ -168,8 +171,10 @@
     }
 
     ll.forEach(function (li) {
-      if (!li || li.id == null) return;
-      var bi = bMap[li.id], ri = rMap[li.id];
+      if (!li) return;
+      var k = keyOf(li);
+      if (k == null) return;
+      var bi = bMap[k], ri = rMap[k];
       if (ri) {
         push(mergeOne ? mergeOne(bi, li, ri) : fields(bi, li, ri));
         return;
@@ -178,12 +183,23 @@
       push(Object.assign({}, li));
     });
     rl.forEach(function (ri) {
-      if (!ri || ri.id == null || used[ri.id]) return;
-      var bi = bMap[ri.id];
+      if (!ri) return;
+      var k = keyOf(ri);
+      if (k == null || used[k]) return;
+      var bi = bMap[k];
       if (bi && sameValue(bi, ri)) return;      /* 서버는 그대로 → 이 기기에서 지움 */
       push(Object.assign({}, ri));
     });
     return out;
+  }
+
+  function byId(it) { return it && it.id != null ? String(it.id) : null; }
+
+  /** 과목은 이름이 같으면 같은 과목입니다 (기기마다 id 가 달라도 한 줄로) */
+  function byName(it) { return it && it.name ? 'name:' + it.name : byId(it); }
+
+  function mergeListById(bList, lList, rList, mergeOne) {
+    return mergeList(bList, lList, rList, byId, mergeOne);
   }
 
   /** { 과목: true } 같은 체크 표 합치기 */
@@ -326,9 +342,7 @@
         if (v !== undefined) merged[k] = v;
       });
       if (merged.id == null) merged.id = li.id;
-      merged.subjects = mergeListById(
-        bi && bi.subjects, li.subjects, ri.subjects
-      );
+      merged.subjects = mergeList(bi && bi.subjects, li.subjects, ri.subjects, byName);
       return merged;
     });
   }

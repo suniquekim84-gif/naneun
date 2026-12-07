@@ -114,7 +114,8 @@
 
   function examSubject(name, score, avg, grade, rank) {
     return {
-      id: 'sub-' + name.replace(/[^가-힣a-z0-9]/gi, '') + '-' + Math.random().toString(36).slice(2, 5),
+      /* 과목 id 는 이름으로 고정 — 기기가 달라도 같은 과목으로 합칩니다 */
+      id: 'sub-' + name.replace(/[^가-힣a-z0-9]/gi, ''),
       name: name, score: score || '', avg: avg || '', grade: grade || '', rank: rank || ''
     };
   }
