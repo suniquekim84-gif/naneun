@@ -119,7 +119,7 @@
     };
   }
 
-  /* 2026 2학기 중간고사 — 나이스에서 확인한 내 점수 / 과목평균 */
+  /* 2026 2학기 중간고사 — 실제 점수는 공개 코드에 두지 않고 동기화 기록(Supabase)에서 받습니다 */
   function defaultExam() {
     return {
       id: 'exam-2026-2-mid',
@@ -127,9 +127,9 @@
       date: '',
       type: 'midterm',
       subjects: [
-        examSubject('국어', '74', '77.4'),
-        examSubject('수학', '77', '73.2'),
-        examSubject('영어', '89', '77.3'),
+        examSubject('국어'),
+        examSubject('수학'),
+        examSubject('영어'),
         examSubject('사회'),
         examSubject('도덕'),
         examSubject('과학')
@@ -255,6 +255,34 @@
   function reset() {
     state = defaults();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+    if (window.NaneunApp && window.NaneunApp.onStoreChange) window.NaneunApp.onStoreChange(true);
+  }
+
+  /* ---------- 동기화(sync.js)에서 쓰는 도우미 ---------- */
+  /** 키 순서와 상관없이 같은 내용인지 비교할 수 있게 문자열로 만듭니다 */
+  function stableStringify(v) {
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(function (k) {
+      return JSON.stringify(k) + ':' + stableStringify(v[k]);
+    }).join(',') + '}';
+  }
+
+  function sameValue(a, b) { return stableStringify(a) === stableStringify(b); }
+
+  /** 다른 기기와 합친 기록을 그대로 이 기기 기록으로 씁니다. { state, changed } 를 돌려줍니다. */
+  function applyMerged(incoming) {
+    if (!incoming || typeof incoming !== 'object') return { state: state, changed: false };
+    var next = mergeDefaults(incoming);
+    if (sameValue(next, state)) return { state: state, changed: false };
+    state = next;
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* 용량 초과 등 */ }
+    notify();
+    return { state: state, changed: true };
+  }
+
+  /** 화면 다시 그리기 */
+  function notify() {
     if (window.NaneunApp && window.NaneunApp.onStoreChange) window.NaneunApp.onStoreChange(true);
   }
 
@@ -438,6 +466,9 @@
     get: function () { return state; },
     save: save,
     reset: reset,
+    applyMerged: applyMerged,
+    notify: notify,
+    sameValue: sameValue,
     uid: uid,
     dayItems: dayItems,
     isBreakItem: isBreakItem,
