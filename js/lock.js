@@ -4,7 +4,7 @@
    '열림' 표시가 남아 다음부터는 바로 열립니다.
 
    PIN은 코드에 그대로 쓰지 않고 소금(salt)을 섞은 SHA-256 해시로 견줍니다.
-   기본 PIN은 0718이고, 설정에서 바꾸면 바뀐 해시가 이 기기에만 저장됩니다.
+   기본 PIN은 1007이고, 설정에서 바꾸면 바뀐 해시가 이 기기에만 저장됩니다.
    ------------------------------------------------------------------ */
 (function () {
   'use strict';
@@ -15,8 +15,8 @@
   var SALT = 'naneun-dashboard';
   var PIN_LEN = 4;
 
-  /* sha256('naneun-dashboard:0718') */
-  var DEFAULT_HASH = '4f5ac59e8a6af4afaa43607266c652d94711de3b4a923fcad8ccceed4715b1b3';
+  /* sha256('naneun-dashboard:1007') */
+  var DEFAULT_HASH = '43953f4e872568b034bdacc3dd010214709b802966e19e555950373b0e534ed2';
 
   var input = '';
   var busy = false;
