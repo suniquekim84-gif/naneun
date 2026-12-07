@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="robots" content="noindex, nofollow" />
+<script>try{if(localStorage.getItem('naneun.lock.v1')!=='ok'){document.documentElement.className+=' is-locked';}}catch(e){document.documentElement.className+=' is-locked';}</script>
+<title>나은찡 대시보드</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5" />
+<meta name="theme-color" content="#F6F3FF" />
+<meta name="description" content="나은찡의 학교·학원 일정과 기말 대비, 성적, 준비물을 한곳에 모은 대시보드" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="나은찡 대시보드" />
+<meta name="format-detection" content="telephone=no" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ================= 잠금 화면 ================= -->
+<div class="lock" id="lock">
+  <div class="lock-inner">
+    <div class="lock-avatar" aria-hidden="true"><span>나</span></div>
+    <h1 class="lock-title">나은찡 대시보드</h1>
+    <p class="lock-sub">PIN 4자리를 눌러 주세요</p>
+    <div class="lock-dots" id="lock-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="lock-msg" id="lock-msg" role="status" aria-live="polite"></p>
+    <div class="lock-pad" id="lock-pad">
+      <button class="lock-key" type="button" data-key="1" aria-label="1">1</button>
+      <button class="lock-key" type="button" data-key="2" aria-label="2">2</button>
+      <button class="lock-key" type="button" data-key="3" aria-label="3">3</button>
+      <button class="lock-key" type="button" data-key="4" aria-label="4">4</button>
+      <button class="lock-key" type="button" data-key="5" aria-label="5">5</button>
+      <button class="lock-key" type="button" data-key="6" aria-label="6">6</button>
+      <button class="lock-key" type="button" data-key="7" aria-label="7">7</button>
+      <button class="lock-key" type="button" data-key="8" aria-label="8">8</button>
+      <button class="lock-key" type="button" data-key="9" aria-label="9">9</button>
+      <span class="lock-key is-blank" aria-hidden="true"></span>
+      <button class="lock-key" type="button" data-key="0" aria-label="0">0</button>
+      <button class="lock-key" type="button" data-key="del" aria-label="한 자리 지우기">⌫</button>
+    </div>
+    <p class="lock-foot">처음이면 PIN은 <strong>0718</strong>이에요 · 설정에서 바꿀 수 있어요</p>
+  </div>
+</div>
+
+<div class="app" id="app">
+
+  <!-- ================= HEADER ================= -->
+  <header class="app-header">
+    <div class="brand-avatar" aria-hidden="true">나</div>
+    <div class="brand-text">
+      <h1 class="brand-title">나은찡 대시보드</h1>
+      <p class="brand-sub" id="header-sub">오늘의 일정을 불러오는 중</p>
+    </div>
+    <button class="icon-btn" type="button" data-action="lock-now" aria-label="잠그기" title="잠그기">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+        <rect x="5" y="10.5" width="14" height="9.5" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M8.4 10.5V8.2a3.6 3.6 0 0 1 7.2 0v2.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+    </button>
+  </header>
+
+  <main id="main">
+
+    <!-- ================= PAGE · 오늘 ================= -->
+    <section class="page" id="page-today" data-page="today">
+
+      <div class="hero hero-today">
+        <div class="hero-top">
+          <span class="hero-kicker" id="hero-kicker">2026 2학기 기말</span>
+          <span class="hero-badge" id="dd-badge">–</span>
+        </div>
+        <p class="hero-title" id="dd-title">기말까지</p>
+        <p class="hero-next" id="next-line">다음 일정을 계산하는 중</p>
+        <div class="hero-bar"><i id="dd-bar" style="width:0%"></i></div>
+        <div class="hero-foot">
+          <span id="hero-date">–</span>
+          <button class="hero-link" type="button" data-action="tab" data-tab="exam">오늘의 공부 →</button>
+        </div>
+      </div>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">오늘의 일정</h2>
+            <p class="card-sub" id="today-sub">학교 · 학원 · 댄스</p>
+          </div>
+          <span class="pill pill-day" id="today-day">–</span>
+        </header>
+        <ol class="timeline" id="timeline"></ol>
+        <p class="empty" id="timeline-empty">오늘은 일정이 없어요. 여유로운 하루!</p>
+        <p class="tip" id="break-note" hidden></p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">오늘 시간표</h2>
+            <p class="card-sub" id="today-tt-sub">1학년</p>
+          </div>
+          <button class="ghost-btn" type="button" data-action="tab" data-tab="schedule">전체 →</button>
+        </header>
+        <ol class="today-tt" id="today-tt"></ol>
+        <p class="empty" id="today-tt-empty">주말이라 수업이 없어요</p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">오늘 준비물·과제</h2>
+            <p class="card-sub" id="today-todo-sub">챙길 것을 확인해요</p>
+          </div>
+          <button class="ghost-btn" type="button" data-action="tab" data-tab="schedule">전체 →</button>
+        </header>
+        <div class="progress-row">
+          <div class="progress"><i id="today-todo-bar" style="width:0%"></i></div>
+          <span class="progress-text" id="today-todo-count">0 / 0</span>
+        </div>
+        <ul class="mini-list" id="today-todo-list"></ul>
+        <p class="empty" id="today-todo-empty">오늘 챙길 게 없어요. 스케줄 탭에서 추가해 보세요.</p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">이번 주</h2>
+            <p class="card-sub" id="week-sub">–</p>
+          </div>
+          <span class="pill" id="week-pill">–</span>
+        </header>
+        <ul class="week-list" id="week-list"></ul>
+        <p class="tip">댄스는 기말 때문에 <strong>12/17(목)까지 휴강</strong>이에요.</p>
+      </section>
+
+    </section>
+
+    <!-- ================= PAGE · 스케줄 ================= -->
+    <section class="page" id="page-schedule" data-page="schedule" hidden>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title" id="tt-title">1학년 시간표</h2>
+            <p class="card-sub" id="tt-sub">1교시 09:00 시작</p>
+          </div>
+          <span class="pill" id="tt-today-pill">–</span>
+        </header>
+        <div class="day-tabs" id="tt-days"></div>
+        <ol class="tt-list" id="tt-list"></ol>
+        <button class="ghost-btn wide" type="button" data-action="toggle-tt-week" id="tt-week-toggle">주간 표로 보기</button>
+        <div class="tt-week-wrap" id="tt-week-wrap" hidden>
+          <table class="tt-week" id="tt-week"></table>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">주간 학원 스케줄</h2>
+            <p class="card-sub">하교 · 학원 · 댄스</p>
+          </div>
+        </header>
+        <ul class="week-schedule" id="week-schedule"></ul>
+        <p class="hint" id="break-hint"></p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">수행평가</h2>
+            <p class="card-sub" id="perf-sub">마감일과 준비물을 챙겨요</p>
+          </div>
+          <button class="ghost-btn" type="button" data-action="toggle-perf-form" id="perf-toggle">+ 추가</button>
+        </header>
+        <form class="perf-form" id="perf-form" hidden>
+          <div class="perf-form-row">
+            <select class="input" id="perf-subject"></select>
+            <input class="input" id="perf-due" type="date" />
+          </div>
+          <input class="input" id="perf-title" type="text" placeholder="수행평가 이름 (예: 시 낭송)" maxlength="40" />
+          <input class="input" id="perf-note" type="text" placeholder="준비물 (선택)" maxlength="60" />
+          <div class="new-exam-actions">
+            <button class="primary-btn" type="submit">추가</button>
+            <button class="ghost-btn" type="button" data-action="toggle-perf-form">취소</button>
+          </div>
+        </form>
+        <ul class="perf-list" id="perf-list"></ul>
+        <p class="empty" id="perf-empty">아직 수행평가를 넣지 않았어요. 평가계획을 보고 하나씩 추가해 보세요.</p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">준비물·과제</h2>
+            <p class="card-sub" id="todo-count-sub">날짜별로 체크해요</p>
+          </div>
+        </header>
+
+        <div class="date-nav">
+          <button class="nav-btn" type="button" data-action="todo-prev" aria-label="이전 날">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="date-nav-label">
+            <strong id="todo-date">–</strong>
+            <button class="link-btn" type="button" data-action="todo-today" id="btn-todo-today">오늘로</button>
+          </div>
+          <button class="nav-btn" type="button" data-action="todo-next" aria-label="다음 날">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <form class="todo-form" id="todo-form">
+          <input class="input" id="todo-input" type="text" placeholder="준비물이나 과제를 적어 주세요" autocomplete="off" maxlength="80" />
+          <button class="primary-btn" type="submit">추가</button>
+        </form>
+
+        <div class="progress-row">
+          <div class="progress"><i id="todo-bar" style="width:0%"></i></div>
+          <span class="progress-text" id="todo-count">0 / 0</span>
+        </div>
+
+        <ul class="todo-list" id="todo-list"></ul>
+        <p class="empty" id="todo-empty">아직 아무것도 없어요. 위에 적고 추가를 눌러 주세요.</p>
+
+        <div class="quick-add" id="quick-add">
+          <span class="quick-label">자주 쓰는 것</span>
+          <button type="button" class="chip" data-quick="교과서">교과서</button>
+          <button type="button" class="chip" data-quick="문제집">문제집</button>
+          <button type="button" class="chip" data-quick="체육복">체육복</button>
+          <button type="button" class="chip" data-quick="수학 숙제">수학 숙제</button>
+          <button type="button" class="chip" data-quick="영어 단어">영어 단어</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">지난 항목 보기</h2>
+            <p class="card-sub" id="past-sub">날짜별로 모아 봐요</p>
+          </div>
+          <button class="ghost-btn" type="button" data-action="toggle-past" id="past-toggle">열기</button>
+        </header>
+        <div class="past-list" id="past-list" hidden></div>
+      </section>
+
+    </section>
+
+    <!-- ================= PAGE · 기말 대비 ================= -->
+    <section class="page" id="page-exam" data-page="exam" hidden>
+
+      <div class="hero hero-exam">
+        <span class="hero-kicker" id="exam-kicker">방교중 1학년 · 2026 2학기 기말</span>
+        <div class="exam-dday">
+          <p class="hero-badge big" id="exam-dd">D–</p>
+          <div class="exam-dday-text">
+            <p class="hero-title small" id="exam-range">–</p>
+            <p class="hero-next" id="exam-dday-sub">6과목 · 3일</p>
+          </div>
+        </div>
+        <div class="hero-bar"><i id="exam-bar" style="width:0%"></i></div>
+        <div class="hero-foot">
+          <span id="exam-progress-text">체크 0 / 0 · 0%</span>
+          <span id="exam-today-note"></span>
+        </div>
+      </div>
+
+      <section class="card study-card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">오늘의 공부</h2>
+            <p class="card-sub" id="study-sub">남은 쪽수를 날마다 나눠서 알려 줘요</p>
+          </div>
+          <span class="pill pill-day" id="study-day">–</span>
+        </header>
+        <ul class="study-list" id="study-list"></ul>
+        <p class="empty" id="study-empty">오늘 배정된 공부가 없어요.</p>
+        <div class="study-review" id="study-review" hidden>
+          <span class="study-review-text">오답 총정리까지 하면 오늘 공부 끝!</span>
+          <button class="ghost-btn" type="button" data-action="toggle-study-review" id="study-review-btn">완료</button>
+        </div>
+        <div class="study-plan" id="study-plan"></div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">시험 시간표</h2>
+            <p class="card-sub">1교시는 사흘 다 자치·자습이에요</p>
+          </div>
+        </header>
+        <div class="exam-days" id="exam-days"></div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">과목별 출제 범위</h2>
+            <p class="card-sub">쪽수 구간을 하나씩 체크하면 진도율이 올라가요</p>
+          </div>
+          <span class="pill" id="subject-count">–</span>
+        </header>
+        <div class="subject-list" id="exam-subjects"></div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">오답 노트</h2>
+            <p class="card-sub">틀린 유형만 한 줄로 남겨요</p>
+          </div>
+          <span class="pill" id="mistake-count">0개</span>
+        </header>
+        <form class="mistake-form" id="mistake-form">
+          <select class="input" id="mistake-subject"></select>
+          <input class="input" id="mistake-note" type="text" placeholder="문제 유형·틀린 이유 한 줄" maxlength="80" autocomplete="off" />
+          <button class="primary-btn" type="submit">추가</button>
+        </form>
+        <div class="mistake-list" id="mistake-list"></div>
+        <p class="empty" id="mistake-empty">아직 오답이 없어요. 시험 전 복습용으로 남겨 두세요.</p>
+      </section>
+
+      <p class="foot-note">체크한 진도와 공부 기록은 이 기기에 저장돼요.</p>
+
+    </section>
+
+    <!-- ================= PAGE · 성적 ================= -->
+    <section class="page" id="page-scores" data-page="scores" hidden>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">성적 기록</h2>
+            <p class="card-sub">내 점수와 과목평균을 함께 적어요</p>
+          </div>
+        </header>
+        <div class="chip-row" id="exam-chips"></div>
+        <form class="new-exam" id="new-exam-form" hidden>
+          <input class="input" id="new-exam-name" type="text" placeholder="예: 2026 2학기 기말" autocomplete="off" />
+          <input class="input" id="new-exam-date" type="date" />
+          <div class="new-exam-actions">
+            <button class="primary-btn" type="submit">추가</button>
+            <button class="ghost-btn" type="button" data-action="cancel-new-exam">취소</button>
+          </div>
+        </form>
+        <button class="ghost-btn wide" type="button" data-action="new-exam" id="btn-new-exam">+ 새 시험 추가</button>
+      </section>
+
+      <section class="card" id="score-summary">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title" id="score-exam-name">–</h2>
+            <p class="card-sub" id="score-exam-date">–</p>
+          </div>
+          <button class="ghost-btn danger" type="button" data-action="delete-exam">이 시험 삭제</button>
+        </header>
+        <div class="stat-row">
+          <div class="stat"><span>총점</span><strong id="stat-total">–</strong></div>
+          <div class="stat"><span>평균</span><strong id="stat-avg">–</strong></div>
+          <div class="stat"><span>이전 대비</span><strong id="stat-diff">–</strong></div>
+        </div>
+        <div class="bars" id="score-bars"></div>
+        <p class="empty" id="score-empty">아직 점수가 없어요. 아래에서 과목별 점수를 넣어 주세요.</p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">과목별 입력</h2>
+            <p class="card-sub">점수를 넣으면 위 그래프에 바로 보여요</p>
+          </div>
+          <button class="ghost-btn" type="button" data-action="add-subject">+ 과목</button>
+        </header>
+        <div class="score-input-list" id="score-inputs"></div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">평가계획 · 환산 점수</h2>
+            <p class="card-sub">2학기 반영 비율로 100점 만점 환산</p>
+          </div>
+          <button class="ghost-btn" type="button" data-action="toggle-eval" id="eval-toggle">열기</button>
+        </header>
+        <div class="eval-body" id="eval-body" hidden>
+          <p class="eval-note">중간 점수는 위 성적 기록의 중간고사 점수를 그대로 써요.</p>
+          <div class="eval-table-wrap">
+            <table class="eval-table">
+              <thead><tr><th>과목</th><th>중간</th><th>기말</th><th>수행</th><th>A 기준</th></tr></thead>
+              <tbody id="eval-plan-body"></tbody>
+            </table>
+          </div>
+          <h3 class="eval-calc-title">기말·수행 점수 넣어 보기</h3>
+          <div class="eval-calc" id="eval-calc"></div>
+        </div>
+      </section>
+
+      <section class="card hs-card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">2029학년도 고입 반영</h2>
+            <p class="card-sub">일반고 내신 200점 기준</p>
+          </div>
+          <span class="pill" id="hs-now-pill">지금 12점</span>
+        </header>
+        <p class="hs-now">지금은 <strong>중1 2학기 = 12점</strong>이에요. 여기서 시작!</p>
+        <div class="hs-bar" aria-hidden="true">
+          <i class="hs-seg s1" style="width:6%"></i>
+          <i class="hs-seg s2" style="width:24%"></i>
+          <i class="hs-seg s3" style="width:30%"></i>
+          <i class="hs-seg s4" style="width:40%"></i>
+        </div>
+        <ul class="hs-list">
+          <li><span class="hs-name"><i class="hs-dot s1"></i>중1 2학기</span><span class="hs-pct">6%</span><b>12점</b></li>
+          <li><span class="hs-name"><i class="hs-dot s2"></i>중2</span><span class="hs-pct">24%</span><b>48점</b></li>
+          <li><span class="hs-name"><i class="hs-dot s3"></i>중3</span><span class="hs-pct">30%</span><b>60점</b></li>
+          <li class="hs-sum"><span class="hs-name">일반교과 합계</span><span class="hs-pct">60%</span><b>120점</b></li>
+          <li><span class="hs-name"><i class="hs-dot s4"></i>체육·예술</span><span class="hs-pct">15%</span><b>30점</b></li>
+          <li><span class="hs-name"><i class="hs-dot s4"></i>출결</span><span class="hs-pct">20%</span><b>40점</b></li>
+          <li><span class="hs-name"><i class="hs-dot s4"></i>학교활동</span><span class="hs-pct">5%</span><b>10점</b></li>
+        </ul>
+        <p class="hint">일반교과 60%(120점) + 체육·예술·출결·학교활동 40%(80점) = 200점</p>
+      </section>
+
+    </section>
+
+    <!-- ================= PAGE · 설정 ================= -->
+    <section class="page" id="page-settings" data-page="settings" hidden>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">잠금</h2>
+            <p class="card-sub">앱을 열 때 4자리 PIN을 물어요</p>
+          </div>
+          <button class="ghost-btn" type="button" data-action="lock-now">지금 잠그기</button>
+        </header>
+        <form class="pin-form" id="pin-form">
+          <input class="input" id="pin-new" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="새 PIN 4자리" autocomplete="new-password" />
+          <input class="input" id="pin-confirm" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" placeholder="한 번 더" autocomplete="new-password" />
+          <button class="primary-btn wide" type="submit">PIN 바꾸기</button>
+        </form>
+        <p class="hint" id="pin-msg" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">데이터</h2>
+            <p class="card-sub">모든 기록은 이 기기에만 저장돼요</p>
+          </div>
+        </header>
+        <div class="btn-row">
+          <button class="ghost-btn" type="button" data-action="export">내보내기 (JSON)</button>
+          <button class="ghost-btn" type="button" data-action="import">가져오기</button>
+        </div>
+        <button class="ghost-btn danger wide" type="button" data-action="reset">전체 초기화</button>
+        <p class="hint">기기를 바꿀 때는 내보내기로 파일을 저장한 뒤 새 기기에서 가져오기를 눌러 주세요.</p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">기말 대비 진도</h2>
+            <p class="card-sub">과목별 범위 체크를 다시 시작해요</p>
+          </div>
+        </header>
+        <p class="hint">범위 체크와 오늘의 공부 기록만 지우고, 성적·준비물은 그대로 둬요.</p>
+        <button class="ghost-btn wide" type="button" data-action="reset-prep">기말 진도 초기화</button>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">앱 정보</h2>
+            <p class="card-sub">나은찡 대시보드 v1.1.0</p>
+          </div>
+        </header>
+        <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>
+      </section>
+
+    </section>
+
+  </main>
+
+  <!-- ================= 탭바 ================= -->
+  <nav class="tabbar" aria-label="주요 화면">
+    <button class="tab-item is-active" type="button" data-action="tab" data-tab="today"><span class="tab-icon">☀️</span><span>오늘</span></button>
+    <button class="tab-item" type="button" data-action="tab" data-tab="schedule"><span class="tab-icon">🗓️</span><span>스케줄</span></button>
+    <button class="tab-item" type="button" data-action="tab" data-tab="exam"><span class="tab-icon">📚</span><span>기말</span></button>
+    <button class="tab-item" type="button" data-action="tab" data-tab="scores"><span class="tab-icon">📊</span><span>성적</span></button>
+    <button class="tab-item" type="button" data-action="tab" data-tab="settings"><span class="tab-icon">⚙️</span><span>설정</span></button>
+  </nav>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden />
+
+<script src="js/store.js"></script>
+<script src="js/lock.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
