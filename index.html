@@ -42,7 +42,7 @@
       <button class="lock-key" type="button" data-key="0" aria-label="0">0</button>
       <button class="lock-key" type="button" data-key="del" aria-label="한 자리 지우기">⌫</button>
     </div>
-    <p class="lock-foot">처음이면 PIN은 <strong>0718</strong>이에요 · 설정에서 바꿀 수 있어요</p>
+    <p class="lock-foot">처음이면 PIN은 <strong>1007</strong>이에요 · 설정에서 바꿀 수 있어요</p>
   </div>
 </div>
 
@@ -449,7 +449,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">데이터</h2>
-            <p class="card-sub">모든 기록은 이 기기에만 저장돼요</p>
+            <p class="card-sub">기기에 저장하고, 폰끼리도 맞춰요</p>
           </div>
         </header>
         <div class="btn-row">
@@ -474,8 +474,19 @@
       <section class="card">
         <header class="card-head">
           <div>
+            <h2 class="card-title">실시간 동기화</h2>
+            <p class="card-sub">폰과 나은찡 폰이 같은 기록을 봐요</p>
+          </div>
+        </header>
+        <p class="hint" id="sync-status" data-status="idle" hidden>동기화 상태 · <span id="sync-status-text">동기화 준비 중</span></p>
+        <p class="hint">체크·입력은 서로 덮어쓰지 않고 항목별로 합쳐요. 시험 점수도 함께 보여요.</p>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
             <h2 class="card-title">앱 정보</h2>
-            <p class="card-sub">나은찡 대시보드 v1.1.0</p>
+            <p class="card-sub">나은찡 대시보드 v1.2.0</p>
           </div>
         </header>
         <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>
@@ -502,5 +513,6 @@
 <script src="js/store.js"></script>
 <script src="js/lock.js"></script>
 <script src="js/app.js"></script>
+<script src="js/sync.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /* 나은찡 대시보드 — 오프라인 캐시 (서비스 워커)
    홈 화면에 추가한 뒤 인터넷이 잠깐 끊겨도 열리도록 정적 파일만 저장합니다. */
-var CACHE = 'naneun-v1';
+var CACHE = 'naneun-v3';
 
 var ASSETS = [
   './',
@@ -10,6 +10,7 @@ var ASSETS = [
   './js/store.js',
   './js/lock.js',
   './js/app.js',
+  './js/sync.js',
   './assets/fonts/NanumSquareRound.woff2',
   './assets/fonts/NanumSquareRoundB.woff',
   './assets/fonts/NanumSquareRoundEB.woff',

@@ -3,7 +3,7 @@
 중1 나은찡의 학교생활을 한곳에 모은 개인용 PWA입니다. 찌니 대시보드와 같은 방식(모바일 우선, PIN 잠금, 홈 화면 설치, GitHub Pages)으로 따로 만들었고, 기록은 모두 그 기기의 브라우저(`localStorage`)에만 저장됩니다.
 
 - 라이브: https://suniquekim84-gif.github.io/naneun/
-- 기본 PIN: `0718` (설정 → 잠금에서 변경)
+- 기본 PIN: `1007` (설정 → 잠금에서 변경)
 - 검색 노출 방지: `<meta name="robots" content="noindex, nofollow">`
 - 자녀 실명·반 번호·전화번호·사진은 넣지 않습니다. 학교는 `방교중 1학년`까지만 표기합니다.
 
@@ -23,9 +23,10 @@
 index.html            화면 뼈대 (탭 5개 + 잠금 화면)
 styles.css            디자인 (모바일 390px 우선, 900px 이상 2열)
 manifest.json         PWA 설정
-sw.js                 오프라인 캐시 (버전: naneun-v1)
+sw.js                 오프라인 캐시 (버전: naneun-v3)
 js/store.js           기본값·저장·스케줄 계산 (데이터는 이 파일 한 곳에서 관리)
 js/lock.js            4자리 PIN 잠금 (SHA-256 해시, 기기에만 저장)
+js/sync.js            실시간 동기화 (Supabase jjini_sync id = 2)
 js/app.js             화면 그리기와 이벤트
 icons/                앱 아이콘 (icons/_source.html에서 다시 만들 수 있음)
 assets/fonts/         나눔스퀘어라운드·G마켓산스 (오프라인용)
@@ -42,6 +43,8 @@ python3 -m http.server 8080
 ## 데이터
 
 `js/store.js`의 `defaults()`가 첫 화면의 기본값입니다.
+
+> 성적은 공개 코드에 두지 않습니다. 실제 점수는 Supabase `jjini_sync` 의 `id = 2` 행(payload)에만 있고, 앱이 처음 열릴 때 동기화로 받아 옵니다.
 
 - `week`: 요일별 하교·학원·댄스 일정
 - `breaks`: 휴강 기간 (댄스: 2026-12-08 ~ 2026-12-17)
@@ -65,5 +68,5 @@ python3 -m http.server 8080
 
 ## 수정할 때
 
-- 파일을 고치면 `sw.js`의 `CACHE = 'naneun-v1'` 버전을 올려 주세요. 그래야 홈 화면에 추가한 기기에서도 새 화면이 보입니다.
+- 파일을 고치면 `sw.js`의 `CACHE = 'naneun-v3'` 버전을 올려 주세요. 그래야 홈 화면에 추가한 기기에서도 새 화면이 보입니다.
 - 앱 아이콘은 `icons/_source.html`을 브라우저로 열어 캡처하거나, 같은 이름의 PNG를 바꿔 넣으면 됩니다.
