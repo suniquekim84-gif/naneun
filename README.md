@@ -23,7 +23,7 @@
 index.html            화면 뼈대 (탭 5개 + 잠금 화면)
 styles.css            디자인 (모바일 390px 우선, 900px 이상 2열)
 manifest.json         PWA 설정
-sw.js                 오프라인 캐시 (버전: naneun-v4)
+sw.js                 오프라인 캐시 (버전: naneun-v5)
 js/store.js           기본값·저장·스케줄 계산 (데이터는 이 파일 한 곳에서 관리)
 js/lock.js            4자리 PIN 잠금 (SHA-256 해시, 기기에만 저장)
 js/sync.js            실시간 동기화 (Supabase jjini_sync id = 2)
@@ -68,5 +68,5 @@ python3 -m http.server 8080
 
 ## 수정할 때
 
-- 파일을 고치면 `sw.js`의 `CACHE = 'naneun-v4'` 버전을 올려 주세요. 그래야 홈 화면에 추가한 기기에서도 새 화면이 보입니다.
+- 파일을 고치면 `sw.js`의 `CACHE = 'naneun-v5'` 버전을 올려 주세요. 그래야 홈 화면에 추가한 기기에서도 새 화면이 보입니다.
 - 앱 아이콘은 `icons/_source.html`을 브라우저로 열어 캡처하거나, 같은 이름의 PNG를 바꿔 넣으면 됩니다.
