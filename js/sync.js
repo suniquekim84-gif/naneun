@@ -393,7 +393,8 @@
 
   function readBase() {
     var b = readJSON(BASE_KEY, null);
-    return (b && typeof b === 'object') ? b : null;
+    if (!b || typeof b !== 'object') return null;
+    return (b.state && typeof b.state === 'object') ? b.state : null;
   }
 
   function setBase(p) {
