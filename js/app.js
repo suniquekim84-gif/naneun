@@ -523,19 +523,19 @@
         list.appendChild(li);
       });
 
-      if (studyEdit && studyEdit.index === 'new') {
-        var newLi = document.createElement('li');
-        newLi.className = 'study-item is-editing';
-        newLi.innerHTML = studyFormHtml(null);
-        list.appendChild(newLi);
-      }
-
       if (plan.review) {
         var done = S.doneReview(key);
         $('study-review').hidden = false;
         $('study-review').classList.toggle('is-done', done);
         $('study-review-btn').textContent = done ? '완료 ✓' : '완료';
       }
+    }
+
+    if (studyEdit && studyEdit.index === 'new') {
+      var newLi = document.createElement('li');
+      newLi.className = 'study-item is-editing';
+      newLi.innerHTML = studyFormHtml(null);
+      list.appendChild(newLi);
     }
 
     if (actions) {
@@ -1542,6 +1542,8 @@
 
     var prep = state().examPrep;
     var existing = (prep.subjects || []).filter(function (s) { return s.id === id; })[0];
+    var clash = (prep.subjects || []).filter(function (s) { return s.id !== id && s.name === name; })[0];
+    if (clash) { toast('같은 이름의 과목이 이미 있어요'); return; }
     var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
 
     if (existing) {
