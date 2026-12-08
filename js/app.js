@@ -398,10 +398,23 @@
     (state().mistakes || []).forEach(function (m) { if (m && m.subject === oldName) m.subject = newName; });
   }
 
+  /** 그 과목에서 '오늘의 공부 완료' 기록으로 덮인 쪽 (범위 체크는 빼고) */
+  function doneCoverage(name) {
+    var covered = {};
+    Object.keys(state().studyDone || {}).forEach(function (k) {
+      S.doneRanges(k).forEach(function (r) {
+        if (r && r.subject === name && r.from && r.to) {
+          for (var i = r.from; i <= r.to; i++) covered[i] = true;
+        }
+      });
+    });
+    return covered;
+  }
+
   function uncheckPartsInRange(name, range) {
     var sub = (state().examPrep.subjects || []).filter(function (s) { return s.name === name; })[0];
     if (!sub) return;
-    var covered = S.subjectProgress(sub).covered;
+    var covered = doneCoverage(name);
     var checks = state().examChecks || (state().examChecks = {});
     (sub.parts || []).forEach(function (p) {
       var span = S.parsePages(p.label);
