@@ -66,6 +66,49 @@
     };
   }
 
+  /* ---------- 출제 범위 글자 다루기 (시험 범위를 앱에서 직접 고칠 때) ---------- */
+  /** "교과서 100~155 · 178~193쪽" → [{from:100,to:155},{from:178,to:193}]
+      괄호 안((3~4단원) 같은) 숫자는 쪽수로 보지 않습니다. */
+  function parseRange(text) {
+    var raw = String(text == null ? '' : text).replace(/\([^)]*\)/g, ' ');
+    var segs = [];
+    raw.split(/[,/·ㆍ、|]/).forEach(function (piece) {
+      var m = piece.match(/(\d+)\s*[~\-–]\s*(\d+)/);
+      if (m) {
+        var a = Number(m[1]), b = Number(m[2]);
+        if (a > b) { var t = a; a = b; b = t; }
+        if (a > 0 && b > 0) segs.push({ from: a, to: b });
+        return;
+      }
+      var one = piece.match(/(\d+)\s*쪽/);
+      if (one && Number(one[1]) > 0) segs.push({ from: Number(one[1]), to: Number(one[1]) });
+    });
+    return segs;
+  }
+
+  /** 구간을 20쪽 안팎으로 나눠 체크 구간(parts)을 만듭니다. */
+  function buildParts(id, segs) {
+    var out = [];
+    (segs || []).forEach(function (seg) {
+      var pages = seg.to - seg.from + 1;
+      var n = Math.max(1, Math.min(8, Math.round(pages / 20)));
+      var base = Math.floor(pages / n), rem = pages % n;
+      var from = seg.from;
+      for (var i = 0; i < n; i++) {
+        var size = base + (i < rem ? 1 : 0);
+        var to = from + size - 1;
+        out.push({ id: id + '-p' + (out.length + 1), label: from + '~' + to + '쪽' });
+        from = to + 1;
+      }
+    });
+    return out;
+  }
+
+  /** 과목 하나 만들기 (범위 글자에서 체크 구간을 자동으로) */
+  function makeSubject(id, name, rangeText) {
+    return { id: id, name: name, range: rangeText, parts: buildParts(id, parseRange(rangeText)) };
+  }
+
   function defaultExamPrep() {
     return {
       title: '2026 2학기 기말',
@@ -188,7 +231,7 @@
       examChecks: {},
       studyPlan: [
         { from: '2026-12-08', to: '2026-12-10', subjects: ['사회', '국어'] },
-        { from: '2026-12-11', to: '2026-12-13', subjects: ['과학', '영어'] },
+        { from: '2026-12-11', to: '2026-12-13', subjects: ['과학', '영어', '도덕'] },
         { from: '2026-12-14', to: '2026-12-14', subjects: ['도덕', '수학'], review: true }
       ],
       studyDone: {},
@@ -204,6 +247,59 @@
   }
 
   /* ---------- 불러오기·저장 ---------- */
+  /** 시험 정보는 그대로 두고, 칸이 빠진 과목·구간만 채워 넣습니다 (기록은 지우지 않습니다) */
+  function normalizeExamPrep(ep, baseEp) {
+    var src = (ep && typeof ep === 'object') ? ep : {};
+    var b = baseEp || {};
+    var out = {};
+    Object.keys(src).forEach(function (k) { out[k] = src[k]; });
+    ['title', 'school', 'startDate', 'endDate'].forEach(function (k) {
+      if (!out[k]) out[k] = b[k];
+    });
+    if (!Array.isArray(out.days)) out.days = b.days || [];
+    var list = Array.isArray(out.subjects) ? out.subjects : (b.subjects || []);
+    out.subjects = list.map(function (s, i) {
+      if (!s || typeof s !== 'object') return null;
+      var id = s.id || ('subject-' + i + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5));
+      var name = typeof s.name === 'string' && s.name ? s.name : '과목' + (i + 1);
+      var range = typeof s.range === 'string' ? s.range : '';
+      var parts = Array.isArray(s.parts) ? s.parts.filter(function (p) { return p && p.id && p.label; }) : [];
+      if (!parts.length) parts = buildParts(id, parseRange(range));
+      return { id: id, name: name, range: range, parts: parts };
+    }).filter(Boolean);
+    return out;
+  }
+
+  /** 공부 계획 — 날짜와 과목 이름, 그리고 그날 직접 정한 분량(custom)만 남깁니다 */
+  function normalizeStudyPlan(list, baseList) {
+    if (!Array.isArray(list)) return baseList || [];
+    return list.map(function (w) {
+      if (!w || typeof w !== 'object' || !w.from) return null;
+      var out = {
+        from: String(w.from),
+        to: String(w.to || w.from),
+        subjects: Array.isArray(w.subjects) ? w.subjects.filter(function (n) { return typeof n === 'string' && n; }) : []
+      };
+      if (w.review) out.review = true;
+      if (w.custom && typeof w.custom === 'object') {
+        var custom = {};
+        Object.keys(w.custom).forEach(function (k) {
+          var day = w.custom[k];
+          if (!day || !Array.isArray(day.subjects)) return;
+          var subs = day.subjects.map(function (c) {
+            if (!c || !c.subject) return null;
+            var from = Number(c.from), to = Number(c.to);
+            if (!(from > 0) || !(to >= from)) return null;
+            return { subject: String(c.subject), from: Math.round(from), to: Math.round(to) };
+          }).filter(Boolean);
+          custom[k] = { subjects: subs };
+        });
+        out.custom = custom;
+      }
+      return out;
+    }).filter(Boolean);
+  }
+
   function mergeDefaults(saved) {
     var base = defaults();
     if (!saved || typeof saved !== 'object') return base;
@@ -212,7 +308,8 @@
     // 오래된 저장본에 빠진 칸은 기본값으로 채웁니다.
     if (!merged.week || typeof merged.week !== 'object') merged.week = base.week;
     if (!Array.isArray(merged.breaks)) merged.breaks = base.breaks;
-    if (!merged.examPrep || !Array.isArray(merged.examPrep.subjects)) merged.examPrep = base.examPrep;
+    merged.examPrep = normalizeExamPrep(merged.examPrep, base.examPrep);
+    if (!merged.examPrep.subjects.length) merged.examPrep = base.examPrep;
     if (!merged.examChecks || typeof merged.examChecks !== 'object') merged.examChecks = {};
     if (!Array.isArray(merged.exams) || !merged.exams.length) {
       merged.exams = base.exams;
@@ -220,7 +317,7 @@
     }
     if (!merged.evalPlan || !Array.isArray(merged.evalPlan) || !merged.evalPlan.length) merged.evalPlan = base.evalPlan;
     if (!merged.evalInputs || typeof merged.evalInputs !== 'object') merged.evalInputs = {};
-    if (!Array.isArray(merged.studyPlan) || !merged.studyPlan.length) merged.studyPlan = base.studyPlan;
+    merged.studyPlan = normalizeStudyPlan(merged.studyPlan, base.studyPlan);
     if (!merged.studyDone || typeof merged.studyDone !== 'object') merged.studyDone = {};
     if (!Array.isArray(merged.performance)) merged.performance = [];
     if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
@@ -441,11 +538,38 @@
     })[0] || null;
   }
 
-  /** 그 날 배정된 과목과 분량 (남은 쪽수를 남은 날수로 나눔) */
+  /** 이름으로 시험 과목 찾기 */
+  function findExamSubject(name) {
+    return ((state.examPrep && state.examPrep.subjects) || []).filter(function (s) { return s.name === name; })[0] || null;
+  }
+
+  /** 공부 계획에 직접 정해 둔 그날 분량 { subjects: [{subject, from, to}] } — 없으면 null */
+  function planCustom(win, key) {
+    if (!win || !win.custom || typeof win.custom !== 'object') return null;
+    var day = win.custom[key];
+    if (!day || !Array.isArray(day.subjects)) return null;
+    return day;
+  }
+
+  /** 그 날 배정된 과목과 분량 — 직접 정한 분량이 있으면 그것을 먼저 씁니다 */
   function studyAssignment(key) {
     var win = studyWindow(key);
     if (!win) return null;
     var daysLeft = Math.max(1, daysBetween(key, win.to) + 1);
+
+    var manual = planCustom(win, key);
+    if (manual) {
+      var manualItems = manual.subjects.map(function (c) {
+        var name = c.subject;
+        var saved = doneRanges(key).filter(function (r) { return r.subject === name; })[0];
+        if (saved) return { subject: name, range: saved, done: true, complete: false, manual: true };
+        var from = Number(c.from), to = Number(c.to);
+        if (!(from > 0) || !(to >= from)) return null;
+        return { subject: name, range: { from: from, to: to, count: to - from + 1 }, done: false, complete: false, manual: true };
+      }).filter(Boolean);
+      return { window: win, daysLeft: daysLeft, items: manualItems, review: !!win.review, manual: true };
+    }
+
     var items = win.subjects.map(function (name) {
       var sub = (state.examPrep.subjects || []).filter(function (s) { return s.name === name; })[0];
       if (!sub) return null;
@@ -481,6 +605,11 @@
     remainingRange: remainingRange,
     studyWindow: studyWindow,
     studyAssignment: studyAssignment,
+    findExamSubject: findExamSubject,
+    planCustom: planCustom,
+    parseRange: parseRange,
+    buildParts: buildParts,
+    makeSubject: makeSubject,
     doneRanges: doneRanges,
     doneReview: doneReview,
     coverageFor: coverageFor,
