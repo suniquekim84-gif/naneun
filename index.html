@@ -7,7 +7,7 @@
 <title>나은찡 대시보드</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5" />
 <meta name="theme-color" content="#F6F3FF" />
-<meta name="description" content="나은찡의 학교·학원 일정과 기말 대비, 성적, 준비물을 한곳에 모은 대시보드" />
+<meta name="description" content="나은찡의 학교·학원 일정과 기말 대비, 성적을 한곳에 모은 대시보드" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -110,22 +110,6 @@
       <section class="card">
         <header class="card-head">
           <div>
-            <h2 class="card-title">오늘 준비물·과제</h2>
-            <p class="card-sub" id="today-todo-sub">챙길 것을 확인해요</p>
-          </div>
-          <button class="ghost-btn" type="button" data-action="tab" data-tab="schedule">전체 →</button>
-        </header>
-        <div class="progress-row">
-          <div class="progress"><i id="today-todo-bar" style="width:0%"></i></div>
-          <span class="progress-text" id="today-todo-count">0 / 0</span>
-        </div>
-        <ul class="mini-list" id="today-todo-list"></ul>
-        <p class="empty" id="today-todo-empty">오늘 챙길 게 없어요. 스케줄 탭에서 추가해 보세요.</p>
-      </section>
-
-      <section class="card">
-        <header class="card-head">
-          <div>
             <h2 class="card-title">이번 주</h2>
             <p class="card-sub" id="week-sub">–</p>
           </div>
@@ -189,61 +173,6 @@
         </form>
         <ul class="perf-list" id="perf-list"></ul>
         <p class="empty" id="perf-empty">아직 수행평가를 넣지 않았어요. 평가계획을 보고 하나씩 추가해 보세요.</p>
-      </section>
-
-      <section class="card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">준비물·과제</h2>
-            <p class="card-sub" id="todo-count-sub">날짜별로 체크해요</p>
-          </div>
-        </header>
-
-        <div class="date-nav">
-          <button class="nav-btn" type="button" data-action="todo-prev" aria-label="이전 날">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="date-nav-label">
-            <strong id="todo-date">–</strong>
-            <button class="link-btn" type="button" data-action="todo-today" id="btn-todo-today">오늘로</button>
-          </div>
-          <button class="nav-btn" type="button" data-action="todo-next" aria-label="다음 날">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-        </div>
-
-        <form class="todo-form" id="todo-form">
-          <input class="input" id="todo-input" type="text" placeholder="준비물이나 과제를 적어 주세요" autocomplete="off" maxlength="80" />
-          <button class="primary-btn" type="submit">추가</button>
-        </form>
-
-        <div class="progress-row">
-          <div class="progress"><i id="todo-bar" style="width:0%"></i></div>
-          <span class="progress-text" id="todo-count">0 / 0</span>
-        </div>
-
-        <ul class="todo-list" id="todo-list"></ul>
-        <p class="empty" id="todo-empty">아직 아무것도 없어요. 위에 적고 추가를 눌러 주세요.</p>
-
-        <div class="quick-add" id="quick-add">
-          <span class="quick-label">자주 쓰는 것</span>
-          <button type="button" class="chip" data-quick="교과서">교과서</button>
-          <button type="button" class="chip" data-quick="문제집">문제집</button>
-          <button type="button" class="chip" data-quick="체육복">체육복</button>
-          <button type="button" class="chip" data-quick="수학 숙제">수학 숙제</button>
-          <button type="button" class="chip" data-quick="영어 단어">영어 단어</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">지난 항목 보기</h2>
-            <p class="card-sub" id="past-sub">날짜별로 모아 봐요</p>
-          </div>
-          <button class="ghost-btn" type="button" data-action="toggle-past" id="past-toggle">열기</button>
-        </header>
-        <div class="past-list" id="past-list" hidden></div>
       </section>
 
     </section>
@@ -467,7 +396,7 @@
             <p class="card-sub">과목별 범위 체크를 다시 시작해요</p>
           </div>
         </header>
-        <p class="hint">범위 체크와 오늘의 공부 기록만 지우고, 성적·준비물은 그대로 둬요.</p>
+        <p class="hint">범위 체크와 오늘의 공부 기록만 지우고, 성적·수행평가는 그대로 둬요.</p>
         <button class="ghost-btn wide" type="button" data-action="reset-prep">기말 진도 초기화</button>
       </section>
 
@@ -486,7 +415,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">앱 정보</h2>
-            <p class="card-sub">나은찡 대시보드 v1.2.0</p>
+            <p class="card-sub">나은찡 대시보드 v1.2.1</p>
           </div>
         </header>
         <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>
