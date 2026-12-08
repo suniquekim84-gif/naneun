@@ -7,7 +7,7 @@
 <title>나은찡 대시보드</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=5" />
 <meta name="theme-color" content="#F6F3FF" />
-<meta name="description" content="나은찡의 학교·학원 일정과 기말 대비, 성적을 한곳에 모은 대시보드" />
+<meta name="description" content="나은찡의 학교·학원 일정과 시험 대비, 성적을 한곳에 모은 대시보드" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -73,7 +73,7 @@
           <span class="hero-kicker" id="hero-kicker">2026 2학기 기말</span>
           <span class="hero-badge" id="dd-badge">–</span>
         </div>
-        <p class="hero-title" id="dd-title">기말까지</p>
+        <p class="hero-title" id="dd-title">시험까지</p>
         <p class="hero-next" id="next-line">다음 일정을 계산하는 중</p>
         <div class="hero-bar"><i id="dd-bar" style="width:0%"></i></div>
         <div class="hero-foot">
@@ -116,7 +116,7 @@
           <span class="pill" id="week-pill">–</span>
         </header>
         <ul class="week-list" id="week-list"></ul>
-        <p class="tip">댄스는 기말 때문에 <strong>12/17(목)까지 휴강</strong>이에요.</p>
+        <p class="tip">댄스는 시험 때문에 <strong>12/17(목)까지 휴강</strong>이에요.</p>
       </section>
 
     </section>
@@ -177,7 +177,7 @@
 
     </section>
 
-    <!-- ================= PAGE · 기말 대비 ================= -->
+    <!-- ================= PAGE · 시험 대비 ================= -->
     <section class="page" id="page-exam" data-page="exam" hidden>
 
       <div class="hero hero-exam">
@@ -206,6 +206,7 @@
         </header>
         <ul class="study-list" id="study-list"></ul>
         <p class="empty" id="study-empty">오늘 배정된 공부가 없어요.</p>
+        <div class="study-actions" id="study-actions"></div>
         <div class="study-review" id="study-review" hidden>
           <span class="study-review-text">오답 총정리까지 하면 오늘 공부 끝!</span>
           <button class="ghost-btn" type="button" data-action="toggle-study-review" id="study-review-btn">완료</button>
@@ -227,7 +228,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">과목별 출제 범위</h2>
-            <p class="card-sub">쪽수 구간을 하나씩 체크하면 진도율이 올라가요</p>
+            <p class="card-sub">쪽수 구간을 하나씩 체크하면 진도율이 올라가요 · 수정으로 범위를 바꿀 수 있어요</p>
           </div>
           <span class="pill" id="subject-count">–</span>
         </header>
@@ -392,12 +393,12 @@
       <section class="card">
         <header class="card-head">
           <div>
-            <h2 class="card-title">기말 대비 진도</h2>
+            <h2 class="card-title">시험 대비 진도</h2>
             <p class="card-sub">과목별 범위 체크를 다시 시작해요</p>
           </div>
         </header>
         <p class="hint">범위 체크와 오늘의 공부 기록만 지우고, 성적·수행평가는 그대로 둬요.</p>
-        <button class="ghost-btn wide" type="button" data-action="reset-prep">기말 진도 초기화</button>
+        <button class="ghost-btn wide" type="button" data-action="reset-prep">시험 진도 초기화</button>
       </section>
 
       <section class="card">
@@ -415,7 +416,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">앱 정보</h2>
-            <p class="card-sub">나은찡 대시보드 v1.2.1</p>
+            <p class="card-sub">나은찡 대시보드 v1.3.0</p>
           </div>
         </header>
         <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>
@@ -429,7 +430,7 @@
   <nav class="tabbar" aria-label="주요 화면">
     <button class="tab-item is-active" type="button" data-action="tab" data-tab="today"><span class="tab-icon">☀️</span><span>오늘</span></button>
     <button class="tab-item" type="button" data-action="tab" data-tab="schedule"><span class="tab-icon">🗓️</span><span>스케줄</span></button>
-    <button class="tab-item" type="button" data-action="tab" data-tab="exam"><span class="tab-icon">📚</span><span>기말</span></button>
+    <button class="tab-item" type="button" data-action="tab" data-tab="exam"><span class="tab-icon">📚</span><span>시험</span></button>
     <button class="tab-item" type="button" data-action="tab" data-tab="scores"><span class="tab-icon">📊</span><span>성적</span></button>
     <button class="tab-item" type="button" data-action="tab" data-tab="settings"><span class="tab-icon">⚙️</span><span>설정</span></button>
   </nav>
