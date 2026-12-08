@@ -10,8 +10,6 @@
 
   var DAY_KOR = ['일', '월', '화', '수', '목', '금', '토'];
   var activeTab = 'today';
-  var selectedTodoDate = S.dateKey(new Date());
-  var pastOpen = false;
   var evalOpen = false;
   var ttDay = null;
   var ttWeekOpen = false;
@@ -199,30 +197,6 @@
       });
     }
     $('today-tt-empty').hidden = hasClass;
-
-    /* 오늘 준비물·과제 */
-    var todos = (state().todos[key] || []);
-    var done = todos.filter(function (t) { return t.done; }).length;
-    $('today-todo-sub').textContent = todos.length ? (todos.length - done) + '개 남았어요' : '챙길 것을 확인해요';
-    $('today-todo-bar').style.width = (todos.length ? Math.round((done / todos.length) * 100) : 0) + '%';
-    $('today-todo-count').textContent = done + ' / ' + todos.length;
-
-    var list = $('today-todo-list');
-    list.innerHTML = '';
-    todos.slice(0, 4).forEach(function (t) {
-      var li = document.createElement('li');
-      li.className = 'mini-row' + (t.done ? ' done' : '');
-      li.innerHTML = '<button class="dot" type="button" data-action="toggle-todo" data-date="' + key + '" data-id="' + esc(t.id) + '" aria-label="완료 표시">✓</button>' +
-        '<span class="mini-text">' + esc(t.text) + '</span>';
-      list.appendChild(li);
-    });
-    if (todos.length > 4) {
-      var more = document.createElement('li');
-      more.className = 'mini-row';
-      more.innerHTML = '<span class="mini-text" style="color:var(--muted)">외 ' + (todos.length - 4) + '개 더 있어요</span>';
-      list.appendChild(more);
-    }
-    $('today-todo-empty').hidden = todos.length > 0;
 
     /* 이번 주 */
     var d = S.parseKey(key);
@@ -823,74 +797,6 @@
   }
 
   /* =========================================================
-     준비물·과제
-     ========================================================= */
-  function renderTodo() {
-    var key = selectedTodoDate;
-    var todos = state().todos[key] || [];
-    var done = todos.filter(function (t) { return t.done; }).length;
-
-    $('todo-date').textContent = fmtDate(key);
-    $('btn-todo-today').hidden = key === todayKey();
-    $('todo-bar').style.width = (todos.length ? Math.round((done / todos.length) * 100) : 0) + '%';
-    $('todo-count').textContent = done + ' / ' + todos.length;
-    $('todo-count').style.color = todos.length && done === todos.length ? 'var(--mint)' : '';
-
-    var list = $('todo-list');
-    list.innerHTML = '';
-    todos.forEach(function (t) {
-      var li = document.createElement('li');
-      li.className = 'todo-row' + (t.done ? ' done' : '');
-      li.innerHTML = '<button class="todo-check" type="button" data-action="toggle-todo" data-date="' + esc(key) + '" data-id="' + esc(t.id) + '" aria-label="완료 표시">✓</button>' +
-        '<span class="todo-text">' + esc(t.text) + '</span>' +
-        '<button class="del-btn" type="button" data-action="del-todo" data-date="' + esc(key) + '" data-id="' + esc(t.id) + '" aria-label="삭제">×</button>';
-      list.appendChild(li);
-    });
-    $('todo-empty').hidden = todos.length > 0;
-    $('quick-add').hidden = key < todayKey();
-
-    /* 지난 항목 */
-    var keys = Object.keys(state().todos).filter(function (k) {
-      return k < todayKey() && (state().todos[k] || []).length;
-    }).sort().reverse();
-    $('past-sub').textContent = keys.length ? keys.length + '일치 기록이 있어요' : '아직 지난 기록이 없어요';
-    var past = $('past-list');
-    past.innerHTML = '';
-    keys.forEach(function (k) {
-      var items = state().todos[k] || [];
-      var dn = items.filter(function (t) { return t.done; }).length;
-      var box = document.createElement('div');
-      box.className = 'past-day';
-      box.innerHTML = '<p class="past-date">' + esc(fmtDate(k)) + '<span>' + dn + ' / ' + items.length + ' 완료</span></p>' +
-        '<ul>' + items.map(function (t) {
-          return '<li class="' + (t.done ? 'is-done' : '') + '">' + (t.done ? '✓ ' : '· ') + esc(t.text) + '</li>';
-        }).join('') + '</ul>';
-      past.appendChild(box);
-    });
-    $('past-toggle').textContent = pastOpen ? '접기' : '열기';
-    past.hidden = !pastOpen;
-  }
-
-  function addTodo(text) {
-    text = String(text || '').trim();
-    if (!text) { toast('적을 내용을 먼저 써 주세요'); return false; }
-    var st = state();
-    var key = selectedTodoDate;
-    st.todos[key] = st.todos[key] || [];
-    st.todos[key].push({ id: S.uid('t'), text: text.slice(0, 80), done: false, createdAt: new Date().toISOString() });
-    S.save();
-    return true;
-  }
-
-  function getTodo(key, id) {
-    var list = state().todos[key] || [];
-    return list.filter(function (t) { return t.id === id; })[0] || null;
-  }
-
-  /* =========================================================
-     설정
-     ========================================================= */
-  /* =========================================================
      수행평가
      ========================================================= */
   function perfSubjects() {
@@ -948,7 +854,6 @@
   function renderSchedule() {
     renderTimetable();
     renderPerformance();
-    renderTodo();
 
     /* 주간 학원 스케줄 */
     var order = [1, 2, 3, 4, 5, 6, 0];
@@ -1025,45 +930,6 @@
 
       case 'lock-now':
         L.lock();
-        break;
-
-      case 'toggle-todo': {
-        var t = getTodo(el.getAttribute('data-date'), el.getAttribute('data-id'));
-        if (t) {
-          t.done = !t.done;
-          S.save();
-          toast(t.done ? '완료! 잘했어요 🎉' : '다시 할 일로 두었어요');
-        }
-        break;
-      }
-
-      case 'del-todo': {
-        var key = el.getAttribute('data-date');
-        var id = el.getAttribute('data-id');
-        var list = state().todos[key] || [];
-        state().todos[key] = list.filter(function (x) { return x.id !== id; });
-        S.save();
-        toast('지웠어요');
-        break;
-      }
-
-      case 'todo-prev':
-        selectedTodoDate = S.shiftKey(selectedTodoDate, -1);
-        renderTodo();
-        break;
-      case 'todo-next':
-        selectedTodoDate = S.shiftKey(selectedTodoDate, 1);
-        renderTodo();
-        break;
-      case 'todo-today':
-        selectedTodoDate = todayKey();
-        renderTodo();
-        break;
-
-      case 'toggle-past':
-        pastOpen = !pastOpen;
-        renderTodo();
-        if (pastOpen) $('past-list').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         break;
 
       case 'toggle-subject': {
@@ -1270,9 +1136,8 @@
         break;
 
       case 'reset': {
-        if (!window.confirm('모든 기록(성적·체크·준비물·시간표)을 지울까요? 되돌릴 수 없어요.')) break;
+        if (!window.confirm('모든 기록(성적·체크·시간표)을 지울까요? 되돌릴 수 없어요.')) break;
         S.reset();
-        selectedTodoDate = todayKey();
         toast('처음 상태로 되돌렸어요');
         break;
       }
@@ -1381,23 +1246,6 @@
     toast('"' + exam.name + '" 시험을 추가했어요');
   });
 
-  /* 준비물 추가 */
-  $('todo-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var input = $('todo-input');
-    if (addTodo(input.value)) {
-      input.value = '';
-      input.focus();
-    }
-  });
-
-  Array.prototype.forEach.call(document.querySelectorAll('[data-quick]'), function (btn) {
-    btn.addEventListener('click', function () {
-      var text = btn.getAttribute('data-quick');
-      if (addTodo(text)) toast('"' + text + '"을(를) 넣었어요');
-    });
-  });
-
   /* PIN 변경 */
   $('pin-form').addEventListener('submit', function (e) {
     e.preventDefault();
@@ -1425,7 +1273,6 @@
       try {
         var data = JSON.parse(String(reader.result));
         S.importJSON(data);
-        selectedTodoDate = todayKey();
         renderAll();
         toast('데이터를 가져왔어요');
       } catch (err) {
