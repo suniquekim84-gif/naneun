@@ -15,8 +15,6 @@
   var ttWeekOpen = false;
   var toastTimer = null;
   var examEdit = null;    /* { mode: 'edit' | 'new', id, name, range } */
-  var studyEdit = null;   /* { index: 숫자 | 'new', subject, from, to } */
-  var planEdit = null;    /* { index: 숫자 | 'new' } */
 
   function $(id) { return document.getElementById(id); }
   function state() { return S.get(); }
@@ -103,10 +101,6 @@
     return info;
   }
 
-  function prepProgress() {
-    return S.prepStats();
-  }
-
   /* =========================================================
      오늘
      ========================================================= */
@@ -135,7 +129,6 @@
   function renderToday() {
     var key = todayKey();
     var info = examState();
-    var prep = prepProgress();
     var items = S.dayItems(key);
 
     $('header-sub').textContent = fmtDate(key) + ' · ' + (info.phase === 'before' ? '시험 D-' + info.daysLeft : info.title);
@@ -143,8 +136,7 @@
     $('dd-badge').textContent = info.label;
     $('dd-title').textContent = info.title;
     $('next-line').innerHTML = nextLine(key, items);
-    $('dd-bar').style.width = prep.pct + '%';
-    $('hero-date').textContent = fmtDateLong(key) + ' · 준비 ' + prep.pct + '%';
+    $('hero-date').textContent = fmtDateLong(key);
     $('today-day').textContent = DAY_KOR[S.parseKey(key).getDay()] + '요일';
     $('today-sub').textContent = items.length ? items.length + '개의 일정이 있어요' : '오늘은 일정이 없어요';
 
@@ -251,19 +243,13 @@
   function renderExam() {
     var info = examState();
     var prep = info.prep;
-    var prog = prepProgress();
 
     $('exam-kicker').textContent = prep.school + ' · ' + prep.title;
     $('exam-dd').textContent = info.label;
     $('exam-range').textContent = fmtRange(prep.startDate, prep.endDate);
     var subjects = prep.subjects || [];
     $('exam-dday-sub').textContent = subjects.length + '과목 · ' + (prep.days || []).length + '일';
-    $('exam-bar').style.width = prog.pct + '%';
-    $('exam-progress-text').textContent = '진도 ' + prog.done + ' / ' + prog.total + '쪽 · ' + prog.pct + '%';
-    $('exam-today-note').textContent = info.phase === 'during' ? '오늘은 ' + info.title : '';
     $('subject-count').textContent = subjects.length + '과목';
-    renderStudy();
-    renderMistakes();
 
     /* 시험 시간표 */
     var days = $('exam-days');
@@ -283,68 +269,44 @@
       days.appendChild(box);
     });
 
-    /* 과목별 범위 */
-    var checks = state().examChecks || {};
+    /* 과목별 출제 범위 — 체크 없이 한눈에 */
     var wrap = $('exam-subjects');
     wrap.innerHTML = '';
     subjects.forEach(function (sub) {
       var editing = examEdit && examEdit.mode === 'edit' && examEdit.id === sub.id;
-      var parts = sub.parts || [];
-      var progSub = S.subjectProgress(sub);
-      var pct = progSub.pct;
-      var allChecked = parts.length && parts.every(function (p) { return checks[p.id]; });
-      var node = document.createElement('div');
-      node.className = 'subject-card' + (pct >= 100 ? ' is-done' : '') + (editing ? ' is-editing' : '');
-
-      var headHtml = '<div class="subject-head"><div><p class="subject-name">' + esc(sub.name) + '</p>' +
-        '<p class="subject-range">' + esc(sub.range) + '</p></div>' +
-        '<div class="subject-tools"><span class="subject-rate">' + pct + '%</span>' +
-        (editing ? '' : '<button class="mini-btn" type="button" data-action="edit-subject" data-subject="' + esc(sub.id) + '">수정</button>' +
-          '<button class="del-btn" type="button" data-action="del-exam-subject" data-subject="' + esc(sub.id) + '" aria-label="과목 삭제">×</button>') +
-        '</div></div>';
-
+      var node = document.createElement('li');
+      node.className = 'range-card' + (editing ? ' is-editing' : '');
       if (editing) {
-        node.innerHTML = headHtml + subjectFormHtml(sub);
-        wrap.appendChild(node);
-        return;
+        node.innerHTML = '<div class="range-card-top"><span class="range-card-name">' + esc(sub.name) + '</span></div>' +
+          subjectFormHtml(sub);
+      } else {
+        node.innerHTML = '<div class="range-card-top">' +
+            '<span class="range-card-name">' + esc(sub.name) + '</span>' +
+            '<span class="subject-tools">' +
+              '<button class="mini-btn" type="button" data-action="edit-subject" data-subject="' + esc(sub.id) + '">수정</button>' +
+              '<button class="del-btn" type="button" data-action="del-exam-subject" data-subject="' + esc(sub.id) + '" aria-label="과목 삭제">×</button>' +
+            '</span>' +
+          '</div>' +
+          '<p class="range-card-range">' + (sub.range ? esc(sub.range) : '범위 미입력') + '</p>';
       }
-
-      var partHtml = parts.map(function (p) {
-        var span = S.parsePages(p.label);
-        var full = false;
-        if (span) {
-          full = true;
-          for (var i = span.from; i <= span.to; i++) if (!progSub.covered[i]) { full = false; break; }
-        }
-        var on = checks[p.id] || full;
-        return '<label class="part"><input type="checkbox" data-part="' + esc(p.id) + '"' + (on ? ' checked' : '') + '>' +
-          '<span class="box">✓</span><span class="part-label">' + esc(p.label) + '</span></label>';
-      }).join('');
-
-      node.innerHTML = headHtml +
-        '<div class="subject-bar"><i style="width:' + pct + '%"></i></div>' +
-        '<div class="parts">' + partHtml + '</div>' +
-        (parts.length ? '<button class="subject-all" type="button" data-action="toggle-subject" data-subject="' + esc(sub.id) + '">' +
-          (allChecked ? '전체 해제' : '전체 체크') + '</button>' : '');
       wrap.appendChild(node);
     });
 
     if (examEdit && examEdit.mode === 'new') {
-      var newCard = document.createElement('div');
-      newCard.className = 'subject-card is-editing';
+      var newCard = document.createElement('li');
+      newCard.className = 'range-card is-editing';
       newCard.innerHTML = subjectFormHtml(null);
       wrap.appendChild(newCard);
     }
-    var addBtn = document.createElement('button');
-    addBtn.type = 'button';
-    addBtn.className = 'ghost-btn wide';
-    addBtn.setAttribute('data-action', 'add-exam-subject');
-    addBtn.textContent = '+ 과목 추가';
-    addBtn.hidden = !!(examEdit && examEdit.mode === 'new');
-    wrap.appendChild(addBtn);
+
+    var addLi = document.createElement('li');
+    addLi.className = 'range-add';
+    addLi.innerHTML = '<button class="ghost-btn wide" type="button" data-action="add-exam-subject">+ 과목 추가</button>';
+    addLi.hidden = !!(examEdit && examEdit.mode === 'new');
+    wrap.appendChild(addLi);
   }
 
-  /** 과목 수정·추가 폼 (name·range 를 적으면 저장할 때 체크 구간을 다시 만들어요) */
+  /** 과목 수정·추가 폼 */
   function subjectFormHtml(sub) {
     var isNew = !sub;
     return '<form class="subject-form inline-form" data-form="subject" data-subject="' + esc(isNew ? 'new' : sub.id) + '">' +
@@ -352,31 +314,13 @@
         '<input class="input" name="name" value="' + esc(isNew ? '' : sub.name) + '" maxlength="12" autocomplete="off" placeholder="예: 한문" /></label>' +
       '<label class="field"><span>출제 범위 (쪽수)</span>' +
         '<input class="input" name="range" value="' + esc(isNew ? '' : sub.range) + '" maxlength="60" autocomplete="off" placeholder="100~155 · 178~193" /></label>' +
-      '<p class="form-hint">`·`로 나눠 여러 구간을 넣을 수 있어요. 20쪽 안팎으로 체크 구간을 나눠서 만들어요.</p>' +
+      '<p class="form-hint">`·`로 나눠 여러 구간을 넣을 수 있어요.</p>' +
       '<div class="form-actions"><button class="primary-btn" type="submit">저장</button>' +
         '<button class="ghost-btn" type="button" data-action="cancel-subject">취소</button></div>' +
       '</form>';
   }
 
-  /* =========================================================
-     오늘의 공부
-     ========================================================= */
-  /** 오늘의 공부로 범위가 꽉 찬 구간은 범위 체크도 같이 켜 둡니다 (진도율 한 가지) */
-  function autoCheckParts(name) {
-    var sub = (state().examPrep.subjects || []).filter(function (s) { return s.name === name; })[0];
-    if (!sub) return;
-    var covered = S.subjectProgress(sub).covered;
-    var checks = state().examChecks || (state().examChecks = {});
-    (sub.parts || []).forEach(function (p) {
-      var span = S.parsePages(p.label);
-      if (!span) return;
-      var full = true;
-      for (var i = span.from; i <= span.to; i++) if (!covered[i]) { full = false; break; }
-      if (full) checks[p.id] = true;
-    });
-  }
-
-  /** 과목 이름을 바꾸면 계획·공부 기록·오답 노트의 이름도 함께 바꿉니다 */
+  /** 과목 이름을 바꾸면 함께 저장된 기록(공부 계획·수행평가 등)의 과목 이름도 같이 바꿉니다 */
   function renameSubjectRefs(oldName, newName) {
     if (!oldName || !newName || oldName === newName) return;
     (state().studyPlan || []).forEach(function (w) {
@@ -396,295 +340,7 @@
       (rec.subjects || []).forEach(function (r) { if (r && r.subject === oldName) r.subject = newName; });
     });
     (state().mistakes || []).forEach(function (m) { if (m && m.subject === oldName) m.subject = newName; });
-  }
-
-  /** 그 과목에서 '오늘의 공부 완료' 기록으로 덮인 쪽 (범위 체크는 빼고) */
-  function doneCoverage(name) {
-    var covered = {};
-    Object.keys(state().studyDone || {}).forEach(function (k) {
-      S.doneRanges(k).forEach(function (r) {
-        if (r && r.subject === name && r.from && r.to) {
-          for (var i = r.from; i <= r.to; i++) covered[i] = true;
-        }
-      });
-    });
-    return covered;
-  }
-
-  function uncheckPartsInRange(name, range) {
-    var sub = (state().examPrep.subjects || []).filter(function (s) { return s.name === name; })[0];
-    if (!sub) return;
-    var covered = doneCoverage(name);
-    var checks = state().examChecks || (state().examChecks = {});
-    (sub.parts || []).forEach(function (p) {
-      var span = S.parsePages(p.label);
-      if (!span) return;
-      if (span.from < range.from || span.to > range.to) return;
-      var stillCovered = true;
-      for (var i = span.from; i <= span.to; i++) if (!covered[i]) { stillCovered = false; break; }
-      if (!stillCovered) delete checks[p.id];
-    });
-  }
-
-  function studyRangeText(r) {
-    if (!r) return '범위 없음';
-    return r.from + '~' + r.to + '쪽 · ' + (r.count || (r.to - r.from + 1)) + '쪽';
-  }
-
-  /* ---------- 오늘의 공부 직접 정하기 ---------- */
-  /** 그날 직접 정한 분량의 바탕 — 이미 직접 정했으면 그것, 아니면 자동 배분 결과 */
-  function customBaseFor(key) {
-    var win = S.studyWindow(key);
-    if (!win) return [];
-    var manual = S.planCustom(win, key);
-    if (manual) {
-      return manual.subjects.map(function (c) { return { subject: c.subject, from: c.from, to: c.to }; });
-    }
-    var plan = S.studyAssignment(key);
-    return (plan ? plan.items : []).filter(function (it) { return it.range && !it.complete; })
-      .map(function (it) { return { subject: it.subject, from: it.range.from, to: it.range.to }; });
-  }
-
-  /** 오늘 날짜를 담을 공부 계획이 없으면 하루짜리 계획을 만듭니다 */
-  function ensurePlanWindow(key) {
-    var win = S.studyWindow(key);
-    if (win) return win;
-    var plans = state().studyPlan || (state().studyPlan = []);
-    win = { from: key, to: key, subjects: [] };
-    plans.push(win);
-    return win;
-  }
-
-  function studyFormHtml(item) {
-    var subjects = state().examPrep.subjects || [];
-    var names = subjects.map(function (s) { return s.name; });
-    var cur = item ? item.subject : (studyEdit && studyEdit.subject) || (names[0] || '');
-    var from = item && item.range ? item.range.from : (studyEdit && studyEdit.from) || '';
-    var to = item && item.range ? item.range.to : (studyEdit && studyEdit.to) || '';
-    var opts = names.map(function (n) {
-      return '<option value="' + esc(n) + '"' + (n === cur ? ' selected' : '') + '>' + esc(n) + '</option>';
-    }).join('');
-    return '<form class="study-form inline-form" data-form="study" data-index="' + esc(String(studyEdit ? studyEdit.index : '')) + '">' +
-      '<label class="field"><span>과목</span><select class="input" name="subject">' + opts + '</select></label>' +
-      '<div class="form-row">' +
-        '<label class="field"><span>시작 쪽</span><input class="input" name="from" inputmode="numeric" maxlength="4" value="' + esc(from) + '" placeholder="예: 100" /></label>' +
-        '<label class="field"><span>끝 쪽</span><input class="input" name="to" inputmode="numeric" maxlength="4" value="' + esc(to) + '" placeholder="예: 120" /></label>' +
-      '</div>' +
-      '<div class="form-actions"><button class="primary-btn" type="submit">저장</button>' +
-        '<button class="ghost-btn" type="button" data-action="cancel-study">취소</button></div>' +
-      '</form>';
-  }
-
-  function renderStudy() {
-    var key = todayKey();
-    var plan = S.studyAssignment(key);
-    var list = $('study-list');
-    list.innerHTML = '';
-    $('study-day').textContent = fmtDate(key);
-    $('study-empty').hidden = true;
-    $('study-review').hidden = true;
-    var actions = $('study-actions');
-    if (actions) actions.innerHTML = '';
-
-    if (!plan) {
-      $('study-sub').textContent = '시험 대비 기간이 아니에요';
-      $('study-empty').textContent = '오늘은 배정된 공부가 없어요. + 과목 추가로 오늘 공부를 직접 정할 수 있어요.';
-      $('study-empty').hidden = false;
-    } else {
-      $('study-sub').textContent = plan.manual
-        ? '내가 직접 정한 오늘 분량이에요'
-        : (plan.daysLeft > 1
-          ? '남은 ' + plan.daysLeft + '일로 남은 쪽수를 나눠서 알려 줘요'
-          : '마지막 날이에요. 남은 범위를 다 끝내요');
-      $('study-empty').hidden = plan.items.length > 0;
-      if (!plan.items.length) $('study-empty').textContent = '오늘은 배정된 공부가 없어요. + 과목 추가로 직접 정할 수 있어요.';
-
-      plan.items.forEach(function (it, idx) {
-        var li = document.createElement('li');
-        if (studyEdit && studyEdit.index === idx) {
-          li.className = 'study-item is-editing';
-          li.innerHTML = studyFormHtml(it);
-          list.appendChild(li);
-          return;
-        }
-        li.className = 'study-item' + (it.done ? ' is-done' : '');
-        var rangeText = it.complete ? '범위 끝까지 완료' : studyRangeText(it.range);
-        li.innerHTML = '<div class="study-item-main">' +
-          '<span class="study-subject">' + esc(it.subject) + '</span>' +
-          '<span class="study-range">' + (rangeText ? esc(rangeText) : '남은 범위 없음') +
-            (it.manual && it.range ? ' <em class="manual-tag">직접</em>' : '') + '</span>' +
-          '</div>' +
-          '<button class="study-check' + (it.done ? ' is-on' : '') + '" type="button" data-action="toggle-study" data-subject="' + esc(it.subject) + '" aria-pressed="' + (it.done ? 'true' : 'false') + '">' +
-          (it.done ? '완료 ✓' : '체크') + '</button>' +
-          '<div class="study-item-tools">' +
-            (it.complete ? '' : '<button class="mini-btn" type="button" data-action="edit-study" data-index="' + idx + '">수정</button>') +
-            '<button class="del-btn" type="button" data-action="drop-study" data-index="' + idx + '" aria-label="오늘 목록에서 빼기">×</button>' +
-          '</div>';
-        list.appendChild(li);
-      });
-
-      if (plan.review) {
-        var done = S.doneReview(key);
-        $('study-review').hidden = false;
-        $('study-review').classList.toggle('is-done', done);
-        $('study-review-btn').textContent = done ? '완료 ✓' : '완료';
-      }
-    }
-
-    if (studyEdit && studyEdit.index === 'new') {
-      var newLi = document.createElement('li');
-      newLi.className = 'study-item is-editing';
-      newLi.innerHTML = studyFormHtml(null);
-      list.appendChild(newLi);
-    }
-
-    if (actions) {
-      if (!(studyEdit && studyEdit.index === 'new')) {
-        var addB = document.createElement('button');
-        addB.type = 'button';
-        addB.className = 'mini-btn';
-        addB.setAttribute('data-action', 'add-study');
-        addB.textContent = '+ 과목 추가';
-        actions.appendChild(addB);
-      }
-      if (plan && plan.manual) {
-        var autoB = document.createElement('button');
-        autoB.type = 'button';
-        autoB.className = 'mini-btn';
-        autoB.setAttribute('data-action', 'auto-study');
-        autoB.textContent = '자동 배분으로';
-        actions.appendChild(autoB);
-      }
-    }
-
-    renderPlanList(key);
-  }
-
-  /* ---------- 공부 계획 편집 ---------- */
-  function planFormHtml(index) {
-    var isNew = index === 'new' || index == null;
-    var w = isNew ? null : (state().studyPlan || [])[index];
-    var subjects = state().examPrep.subjects || [];
-    var chosen = w ? (w.subjects || []) : [];
-    var from = w ? w.from : todayKey();
-    var to = w ? w.to : todayKey();
-    var chips = subjects.map(function (s) {
-      return '<label class="chip-check"><input type="checkbox" name="subject" value="' + esc(s.name) + '"' +
-        (chosen.indexOf(s.name) >= 0 ? ' checked' : '') + ' /><span>' + esc(s.name) + '</span></label>';
-    }).join('');
-    return '<form class="plan-form inline-form" data-form="plan" data-index="' + esc(String(index)) + '">' +
-      '<div class="form-row">' +
-        '<label class="field"><span>시작</span><input class="input" type="date" name="from" value="' + esc(from) + '" /></label>' +
-        '<label class="field"><span>끝</span><input class="input" type="date" name="to" value="' + esc(to) + '" /></label>' +
-      '</div>' +
-      '<div class="chip-checks">' + (chips || '<span class="form-hint">먼저 시험 과목을 추가해 주세요.</span>') + '</div>' +
-      '<label class="check-line"><input type="checkbox" name="review"' + (w && w.review ? ' checked' : '') + ' /> 오답 총정리까지</label>' +
-      '<div class="form-actions"><button class="primary-btn" type="submit">저장</button>' +
-        '<button class="ghost-btn" type="button" data-action="cancel-plan">취소</button></div>' +
-      '</form>';
-  }
-
-  function renderPlanList(key) {
-    var box = $('study-plan');
-    if (!box) return;
-    box.innerHTML = '';
-    var plans = state().studyPlan || [];
-
-    var head = document.createElement('div');
-    head.className = 'study-plan-head';
-    head.innerHTML = '<p class="study-plan-title">공부 계획</p>' +
-      (planEdit && planEdit.index === 'new' ? '' : '<button class="mini-btn" type="button" data-action="add-plan">+ 계획 추가</button>');
-    box.appendChild(head);
-
-    if (!plans.length && !(planEdit && planEdit.index === 'new')) {
-      var none = document.createElement('p');
-      none.className = 'hint';
-      none.textContent = '아직 공부 계획이 없어요. + 계획 추가로 기간과 과목을 정해 보세요.';
-      box.appendChild(none);
-    }
-
-    plans.forEach(function (w, i) {
-      if (planEdit && planEdit.index === i) {
-        var form = document.createElement('div');
-        form.className = 'plan-block is-editing';
-        form.innerHTML = planFormHtml(i);
-        box.appendChild(form);
-        return;
-      }
-      var block = document.createElement('div');
-      block.className = 'plan-block' + (key >= w.from && key <= w.to ? ' is-today' : '');
-      var chips = [];
-      var d = w.from;
-      var guard = 0;
-      while (d <= w.to && guard < 60) {
-        var dd = S.parseKey(d);
-        var done = S.doneRanges(d).length > 0 || S.doneReview(d);
-        var customDay = S.planCustom(w, d);
-        chips.push('<span class="plan-day' + (d === key ? ' is-today' : '') + (done ? ' is-done' : '') + '">' +
-          (d === key ? '오늘' : (dd.getMonth() + 1) + '/' + dd.getDate()) + (done ? ' ✓' : '') + (customDay ? ' ✎' : '') + '</span>');
-        d = S.shiftKey(d, 1);
-        guard++;
-      }
-      block.innerHTML = '<div class="plan-top"><span class="plan-range">' + fmtRange(w.from, w.to) + '</span>' +
-        '<span class="plan-tools">' +
-        '<button class="mini-btn" type="button" data-action="edit-plan" data-index="' + i + '">수정</button>' +
-        '<button class="del-btn" type="button" data-action="del-plan" data-index="' + i + '" aria-label="계획 삭제">×</button>' +
-        '</span></div>' +
-        '<p class="plan-sub">' + esc((w.subjects || []).join(' · ') || '과목 없음') + (w.review ? ' + 오답 총정리' : '') + '</p>' +
-        '<div class="plan-days">' + chips.join('') + '</div>';
-      box.appendChild(block);
-    });
-
-    if (planEdit && planEdit.index === 'new') {
-      var nf = document.createElement('div');
-      nf.className = 'plan-block is-editing';
-      nf.innerHTML = planFormHtml('new');
-      box.appendChild(nf);
-    }
-  }
-
-  /* =========================================================
-     오답 노트
-     ========================================================= */
-  function mistakeSubjects() {
-    return (state().examPrep.subjects || []).map(function (s) { return s.name; });
-  }
-
-  function renderMistakes() {
-    var sel = $('mistake-subject');
-    var current = sel.value;
-    sel.innerHTML = mistakeSubjects().map(function (n) {
-      return '<option value="' + esc(n) + '">' + esc(n) + '</option>';
-    }).join('');
-    if (current && mistakeSubjects().indexOf(current) >= 0) sel.value = current;
-
-    var items = state().mistakes || [];
-    $('mistake-count').textContent = items.length + '개';
-    var box = $('mistake-list');
-    box.innerHTML = '';
-    if (!items.length) {
-      $('mistake-empty').hidden = false;
-      return;
-    }
-    $('mistake-empty').hidden = true;
-    var groups = {};
-    items.forEach(function (m) {
-      groups[m.subject] = groups[m.subject] || [];
-      groups[m.subject].push(m);
-    });
-    Object.keys(groups).forEach(function (name) {
-      var open = groups[name].filter(function (m) { return !m.done; }).length;
-      var g = document.createElement('div');
-      g.className = 'mistake-group';
-      g.innerHTML = '<p class="mistake-group-title">' + esc(name) + '<span>복습 ' + (groups[name].length - open) + ' / ' + groups[name].length + '</span></p>' +
-        groups[name].map(function (m) {
-          return '<div class="mistake-row' + (m.done ? ' is-done' : '') + '">' +
-            '<button class="todo-check" type="button" data-action="toggle-mistake" data-id="' + esc(m.id) + '" aria-label="복습 완료">✓</button>' +
-            '<span class="mistake-text">' + esc(m.note) + '</span>' +
-            '<button class="del-btn" type="button" data-action="del-mistake" data-id="' + esc(m.id) + '" aria-label="삭제">×</button></div>';
-        }).join('');
-      box.appendChild(g);
-    });
+    (state().performance || []).forEach(function (p) { if (p && p.subject === oldName) p.subject = newName; });
   }
 
   /* =========================================================
@@ -836,6 +492,7 @@
     }
 
     $('btn-new-exam').hidden = false;
+    renderGoal();
     renderEval();
 
     if (!exam) {
@@ -870,6 +527,93 @@
     if (!ex) return null;
     var sub = ex.subjects.filter(function (s) { return s.name === name; })[0];
     return sub ? numericScore(sub.score) : null;
+  }
+
+  /* ---------- 기말 목표 · 확정 성취도 (모두 저장된 값에서 계산) ---------- */
+  function perfScoreFor(name) {
+    var inputs = (state().evalInputs || {})[name] || {};
+    return numericScore(inputs.perf);
+  }
+
+  /** 그 과목 성취도 B 기준 (교과는 A 90·B 80, 체육·예술은 A 80·B 60) */
+  function bCutOf(row) {
+    return row.aCut >= 90 ? 80 : 60;
+  }
+
+  /** 점수 하나를 39.2처럼 보기 좋게 (소수 한 자리) */
+  function fmtScore(n) {
+    if (n == null || !isFinite(n)) return '–';
+    var r = Math.round(n * 10) / 10;
+    return String(r);
+  }
+
+  /** 목표 성취도에 닿으려면 기말에서 받아야 하는 점수 */
+  function neededFinalTarget(cut, base, finalWeight) {
+    if (!(finalWeight > 0)) return null;
+    return Math.ceil((cut - base) / (finalWeight / 100) - 1e-9);
+  }
+
+  function finalTargetText(v) {
+    if (v == null) return '–';
+    if (v > 100) return '불가';
+    if (v <= 0) return '확보';
+    return v + '점';
+  }
+
+  function renderGoal() {
+    var plan = state().evalPlan || [];
+
+    /* 수행 100%로 이미 확정된 과목과, 기말로 결정되는 과목 */
+    var fixed = [];
+    plan.forEach(function (row) {
+      if (row.final > 0) return;
+      var perf = perfScoreFor(row.name);
+      if (perf == null) return;
+      var grade = perf >= row.aCut ? 'A' : (perf >= bCutOf(row) ? 'B' : 'C');
+      fixed.push({ name: row.name, score: perf, grade: grade });
+    });
+    var finalRows = plan.filter(function (row) { return row.final > 0; });
+    var aCount = fixed.filter(function (f) { return f.grade === 'A'; }).length;
+    var bCount = fixed.filter(function (f) { return f.grade === 'B'; }).length;
+
+    var sumBox = $('goal-sum');
+    if (sumBox) {
+      sumBox.innerHTML = [
+        { cls: 'is-a', label: '확정 A', n: aCount },
+        { cls: 'is-b', label: '확정 B', n: bCount },
+        { cls: 'is-left', label: '기말 남음', n: finalRows.length }
+      ].map(function (b) {
+        return '<div class="goal-box ' + b.cls + '"><span>' + b.label + '</span>' +
+          '<strong>' + b.n + '<em>과목</em></strong></div>';
+      }).join('');
+    }
+
+    var body = $('goal-body');
+    if (body) {
+      body.innerHTML = finalRows.map(function (row) {
+        var mid = midScoreFor(row.name);
+        var perf = perfScoreFor(row.name);
+        var midPart = (row.mid > 0 && mid != null) ? mid * row.mid / 100 : 0;
+        var perfPart = (row.perf > 0 && perf != null) ? perf * row.perf / 100 : 0;
+        var known = (row.mid === 0 || mid != null) && (row.perf === 0 || perf != null);
+        var base = midPart + perfPart;
+        return '<tr><td>' + esc(row.name) + '</td>' +
+          '<td>' + (row.mid > 0 && mid != null ? fmtScore(mid) : '–') + '</td>' +
+          '<td>' + (perf == null ? '–' : fmtScore(perfPart) + '/' + row.perf) + '</td>' +
+          '<td class="goal-hit">' + (known ? finalTargetText(neededFinalTarget(row.aCut, base, row.final)) : '–') + '</td>' +
+          '<td>' + (known ? finalTargetText(neededFinalTarget(bCutOf(row), base, row.final)) : '–') + '</td></tr>';
+      }).join('');
+    }
+
+    var doneBox = $('goal-done');
+    if (doneBox) {
+      doneBox.innerHTML = fixed.length
+        ? fixed.map(function (f) {
+          return '<span class="goal-chip grade-' + f.grade.toLowerCase() + '">' +
+            '<b>' + esc(f.name) + '</b>' + fmtScore(f.score) + '점<em>' + f.grade + '</em></span>';
+        }).join('')
+        : '<p class="hint">수행 점수를 넣으면 확정 성취도가 보여요.</p>';
+    }
   }
 
   function evalResult(row) {
@@ -1157,65 +901,6 @@
         L.lock();
         break;
 
-      case 'toggle-subject': {
-        var subId = el.getAttribute('data-subject');
-        var sub = (state().examPrep.subjects || []).filter(function (s) { return s.id === subId; })[0];
-        if (!sub) break;
-        var checks = state().examChecks || (state().examChecks = {});
-        var allDone = sub.parts.every(function (p) { return checks[p.id]; });
-        sub.parts.forEach(function (p) {
-          if (allDone) delete checks[p.id];
-          else checks[p.id] = true;
-        });
-        S.save();
-        renderExam();
-        break;
-      }
-
-      case 'toggle-study': {
-        var studyName = el.getAttribute('data-subject');
-        var todayK = todayKey();
-        var doneList = S.doneRanges(todayK).slice();
-        var record = state().studyDone[todayK];
-        if (!record || Array.isArray(record)) record = { subjects: doneList, review: false };
-        var already = doneList.some(function (r) { return r.subject === studyName; });
-        var assignment = S.studyAssignment(todayK);
-        if (!assignment) break;
-
-        if (!already) {
-          var target = assignment.items.filter(function (i) { return i.subject === studyName; })[0];
-          if (!target || !target.range) { toast('이미 범위를 다 끝냈어요'); renderExam(); break; }
-          record.subjects = doneList.concat([{ subject: studyName, from: target.range.from, to: target.range.to }]);
-          state().studyDone[todayK] = record;
-          autoCheckParts(studyName);
-          S.save();
-          toast(studyName + ' ' + target.range.from + '~' + target.range.to + '쪽 완료!');
-        } else {
-          var removed = doneList.filter(function (r) { return r.subject === studyName; })[0];
-          record.subjects = doneList.filter(function (r) { return r.subject !== studyName; });
-          if (!record.subjects.length && !record.review) delete state().studyDone[todayK];
-          else state().studyDone[todayK] = record;
-          if (removed) uncheckPartsInRange(studyName, removed);
-          S.save();
-          toast(studyName + ' 체크를 풀었어요');
-        }
-        renderExam();
-        break;
-      }
-
-      case 'toggle-study-review': {
-        var rk = todayKey();
-        var rec2 = state().studyDone[rk];
-        if (!rec2 || Array.isArray(rec2)) rec2 = { subjects: S.doneRanges(rk), review: false };
-        rec2.review = !rec2.review;
-        if (!rec2.subjects.length && !rec2.review) delete state().studyDone[rk];
-        else state().studyDone[rk] = rec2;
-        S.save();
-        renderExam();
-        toast(rec2.review ? '오답 총정리까지 완료! 🎉' : '오답 총정리를 풀었어요');
-        break;
-      }
-
       /* ---------- 시험 범위 직접 편집 ---------- */
       case 'edit-subject':
         examEdit = { mode: 'edit', id: el.getAttribute('data-subject') };
@@ -1238,136 +923,14 @@
         var delSubId = el.getAttribute('data-subject');
         var delSub = (state().examPrep.subjects || []).filter(function (s) { return s.id === delSubId; })[0];
         if (!delSub) break;
-        if (!window.confirm('"' + delSub.name + '" 과목과 그 범위 체크·공부 기록을 지울까요? 다른 과목 기록과 성적은 그대로예요.')) break;
+        if (!window.confirm('"' + delSub.name + '" 과목을 목록에서 지울까요? 성적 기록은 그대로예요.')) break;
         state().examPrep.subjects = state().examPrep.subjects.filter(function (s) { return s.id !== delSubId; });
         var delChecks = state().examChecks || {};
         (delSub.parts || []).forEach(function (p) { delete delChecks[p.id]; });
-        (state().studyPlan || []).forEach(function (w) {
-          w.subjects = (w.subjects || []).filter(function (n) { return n !== delSub.name; });
-          if (w.custom && typeof w.custom === 'object') {
-            Object.keys(w.custom).forEach(function (k) {
-              var day = w.custom[k];
-              if (!day || !Array.isArray(day.subjects)) return;
-              day.subjects = day.subjects.filter(function (c) { return c && c.subject !== delSub.name; });
-            });
-          }
-        });
-        var delDones = state().studyDone || {};
-        Object.keys(delDones).forEach(function (k) {
-          var rec = delDones[k];
-          if (!rec || Array.isArray(rec)) return;
-          rec.subjects = (rec.subjects || []).filter(function (r) { return r.subject !== delSub.name; });
-          if (!rec.subjects.length && !rec.review) delete delDones[k];
-        });
         examEdit = null;
         S.save();
         renderExam();
         toast(delSub.name + ' 과목을 지웠어요');
-        break;
-      }
-
-      /* ---------- 오늘의 공부 직접 정하기 ---------- */
-      case 'add-study': {
-        var addKey = todayKey();
-        var addPlan = S.studyAssignment(addKey);
-        var addItems = addPlan ? addPlan.items : [];
-        var onList = addItems.map(function (i) { return i.subject; });
-        var pool = state().examPrep.subjects || [];
-        var pick = pool.filter(function (s) { return onList.indexOf(s.name) < 0; })[0] || pool[0] || null;
-        var pre = pick ? S.remainingRange(pick, 20) : null;
-        studyEdit = {
-          index: 'new',
-          subject: pick ? pick.name : '',
-          from: pre ? pre.from : '',
-          to: pre ? pre.to : ''
-        };
-        renderExam();
-        focusSoon("#study-list .study-form [name='from']");
-        break;
-      }
-
-      case 'edit-study': {
-        var stIdx = Number(el.getAttribute('data-index'));
-        var stPlan = S.studyAssignment(todayKey());
-        var stIt = stPlan && stPlan.items[stIdx];
-        if (!stIt) break;
-        studyEdit = {
-          index: stIdx,
-          subject: stIt.subject,
-          from: stIt.range ? stIt.range.from : '',
-          to: stIt.range ? stIt.range.to : ''
-        };
-        renderExam();
-        focusSoon("#study-list .study-form [name='from']");
-        break;
-      }
-
-      case 'cancel-study':
-        studyEdit = null;
-        renderExam();
-        break;
-
-      case 'drop-study': {
-        var dropIdx = Number(el.getAttribute('data-index'));
-        var dropKey = todayKey();
-        var dropWin = S.studyWindow(dropKey);
-        if (!dropWin) break;
-        var dropBase = customBaseFor(dropKey);
-        if (!(dropIdx >= 0) || dropIdx >= dropBase.length) break;
-        dropBase.splice(dropIdx, 1);
-        dropWin.custom = dropWin.custom || {};
-        dropWin.custom[dropKey] = { subjects: dropBase };
-        studyEdit = null;
-        S.save();
-        renderExam();
-        toast('오늘 목록에서 뺐어요');
-        break;
-      }
-
-      case 'auto-study': {
-        var autoKey = todayKey();
-        var autoWin = S.studyWindow(autoKey);
-        if (!autoWin || !autoWin.custom) break;
-        delete autoWin.custom[autoKey];
-        if (!Object.keys(autoWin.custom).length) delete autoWin.custom;
-        var adhoc = autoWin.from === autoWin.to && autoWin.to === autoKey &&
-          !(autoWin.subjects || []).length && !autoWin.custom;
-        if (adhoc) state().studyPlan = (state().studyPlan || []).filter(function (w) { return w !== autoWin; });
-        studyEdit = null;
-        S.save();
-        renderExam();
-        toast('자동 배분으로 돌아갔어요');
-        break;
-      }
-
-      /* ---------- 공부 계획 직접 정하기 ---------- */
-      case 'add-plan':
-        planEdit = { index: 'new' };
-        renderExam();
-        focusSoon("#study-plan [data-form='plan'] [name='from']");
-        break;
-
-      case 'edit-plan':
-        planEdit = { index: Number(el.getAttribute('data-index')) };
-        renderExam();
-        focusSoon("#study-plan [data-form='plan'] [name='from']");
-        break;
-
-      case 'cancel-plan':
-        planEdit = null;
-        renderExam();
-        break;
-
-      case 'del-plan': {
-        var planIdx = Number(el.getAttribute('data-index'));
-        var planW = (state().studyPlan || [])[planIdx];
-        if (!planW) break;
-        if (!window.confirm(fmtRange(planW.from, planW.to) + ' 공부 계획을 지울까요? 그 기간의 오늘의 공부 배정도 함께 사라져요.')) break;
-        state().studyPlan.splice(planIdx, 1);
-        planEdit = null;
-        S.save();
-        renderExam();
-        toast('계획을 지웠어요');
         break;
       }
 
@@ -1397,33 +960,6 @@
         S.save();
         renderPerformance();
         toast('지웠어요');
-        break;
-      }
-
-      case 'toggle-mistake': {
-        var mid = el.getAttribute('data-id');
-        var mm = (state().mistakes || []).filter(function (x) { return x.id === mid; })[0];
-        if (!mm) break;
-        mm.done = !mm.done;
-        S.save();
-        renderMistakes();
-        break;
-      }
-      case 'del-mistake': {
-        var mid2 = el.getAttribute('data-id');
-        state().mistakes = (state().mistakes || []).filter(function (x) { return x.id !== mid2; });
-        S.save();
-        renderMistakes();
-        toast('오답을 지웠어요');
-        break;
-      }
-
-      case 'reset-prep': {
-        if (!window.confirm('시험 범위 체크와 오늘의 공부 기록을 지울까요? 성적·준비물은 그대로 둘게요.')) break;
-        state().examChecks = {};
-        state().studyDone = {};
-        S.save();
-        toast('시험 진도를 초기화했어요');
         break;
       }
 
@@ -1531,7 +1067,7 @@
     handleAction(el.getAttribute('data-action'), el);
   });
 
-  /* ---------- 시험 범위·오늘 분량·공부 계획 폼 저장 ---------- */
+  /* ---------- 시험 범위 폼 저장 ---------- */
   function saveSubjectForm(form) {
     var id = form.getAttribute('data-subject');
     var name = String(form.querySelector('[name="name"]').value || '').trim().slice(0, 12);
@@ -1548,8 +1084,8 @@
 
     if (existing) {
       var rangeChanged = !same(segs, S.parseRange(existing.range));
-      if (rangeChanged && !window.confirm('"' + existing.name + '" 범위를 바꾸면 이 과목의 범위 체크가 초기화돼요. 계속할까요?')) return;
       if (rangeChanged) {
+        /* 화면에는 체크가 없지만, 예전에 체크해 둔 기록이 낯은 범위에 남지 않게 지워 둡니다 */
         var clearChecks = state().examChecks || {};
         (existing.parts || []).forEach(function (p) { delete clearChecks[p.id]; });
       }
@@ -1572,85 +1108,6 @@
     toast(name + ' 과목을 추가했어요');
   }
 
-  function saveStudyForm(form) {
-    var key = todayKey();
-    var index = form.getAttribute('data-index');
-    var subject = String(form.querySelector('[name="subject"]').value || '');
-    var from = Number(String(form.querySelector('[name="from"]').value || '').replace(/[^0-9]/g, ''));
-    var to = Number(String(form.querySelector('[name="to"]').value || '').replace(/[^0-9]/g, ''));
-    if (!subject) { toast('과목을 골라 주세요'); return; }
-    if (!(from > 0) || !(to > 0)) { toast('시작·끝 쪽수를 적어 주세요'); return; }
-    if (to < from) { var swap = from; from = to; to = swap; }
-
-    var win = ensurePlanWindow(key);
-    if (!win) { toast('공부 계획을 만들지 못했어요'); return; }
-    var base = customBaseFor(key);
-    var target = index === 'new' ? -1 : Number(index);
-    var old = target >= 0 ? base[target] : null;
-    if (target >= 0 && !old) { studyEdit = null; renderExam(); return; }
-
-    if (old && (old.from !== from || old.to !== to || old.subject !== subject)) {
-      var doneRec = S.doneRanges(key).filter(function (r) { return r.subject === old.subject; })[0];
-      if (doneRec) {
-        if (!window.confirm('이미 완료로 체크한 과목이에요. 분량을 바꾸면 완료 체크도 풀어요. 계속할까요?')) return;
-        uncheckPartsInRange(old.subject, doneRec);
-        var rec = state().studyDone[key];
-        if (rec && !Array.isArray(rec)) {
-          rec.subjects = (rec.subjects || []).filter(function (r) { return r.subject !== old.subject; });
-          if (!rec.subjects.length && !rec.review) delete state().studyDone[key];
-          else state().studyDone[key] = rec;
-        }
-      }
-    }
-
-    var next = base.map(function (c) { return { subject: c.subject, from: c.from, to: c.to }; });
-    var entry = { subject: subject, from: from, to: to };
-    if (target >= 0) next[target] = entry;
-    else next.push(entry);
-
-    win.custom = win.custom || {};
-    win.custom[key] = { subjects: next };
-    studyEdit = null;
-    S.save();
-    renderExam();
-    toast(subject + ' ' + from + '~' + to + '쪽으로 정했어요');
-  }
-
-  function savePlanForm(form) {
-    var index = form.getAttribute('data-index');
-    var from = form.querySelector('[name="from"]').value;
-    var to = form.querySelector('[name="to"]').value || from;
-    var fd = new FormData(form);
-    var subs = fd.getAll('subject').map(String);
-    var review = !!fd.get('review');
-    if (!from || !to) { toast('시작·끝 날짜를 골라 주세요'); return; }
-    if (to < from) { var swapD = from; from = to; to = swapD; }
-    if (!subs.length && !review) { toast('과목을 하나 이상 골라 주세요'); return; }
-
-    var plans = state().studyPlan || (state().studyPlan = []);
-    var idx = index === 'new' ? -1 : Number(index);
-    var clash = plans.some(function (w, i) {
-      if (i === idx) return false;
-      return !(to < w.from || from > w.to);
-    });
-    if (clash && !window.confirm('이미 공부 계획이 있는 날과 겹쳐요. 겹치면 앞에 있는 계획을 써요. 그래도 저장할까요?')) return;
-
-    var prev = idx >= 0 ? plans[idx] : null;
-    var next = { from: from, to: to, subjects: subs };
-    if (review) next.review = true;
-    if (prev && prev.custom) {
-      var keep = {};
-      Object.keys(prev.custom).forEach(function (k) { if (k >= from && k <= to) keep[k] = prev.custom[k]; });
-      if (Object.keys(keep).length) next.custom = keep;
-    }
-    if (idx >= 0) plans[idx] = next;
-    else plans.push(next);
-    planEdit = null;
-    S.save();
-    renderExam();
-    toast('공부 계획을 저장했어요');
-  }
-
   document.addEventListener('submit', function (e) {
     var form = e.target;
     if (!form || !form.getAttribute) return;
@@ -1658,22 +1115,6 @@
     if (!kind) return;
     e.preventDefault();
     if (kind === 'subject') saveSubjectForm(form);
-    else if (kind === 'study') saveStudyForm(form);
-    else if (kind === 'plan') savePlanForm(form);
-  });
-
-  /* 과목 체크 */
-  document.addEventListener('change', function (e) {
-    var input = e.target;
-    if (!input || !input.getAttribute) return;
-    var partId = input.getAttribute('data-part');
-    if (partId) {
-      var checks = state().examChecks || (state().examChecks = {});
-      if (input.checked) checks[partId] = true;
-      else delete checks[partId];
-      S.save();
-      renderExam();
-    }
   });
 
   /* 성적 입력 */
@@ -1817,30 +1258,13 @@
     toast('수행평가를 추가했어요');
   });
 
-  /* 오답 노트 추가 */
-  $('mistake-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var note = $('mistake-note').value.trim();
-    if (!note) { toast('틀린 유형을 한 줄로 적어 주세요'); $('mistake-note').focus(); return; }
-    state().mistakes.unshift({
-      id: S.uid('mis'),
-      subject: $('mistake-subject').value || '기타',
-      note: note.slice(0, 80),
-      done: false,
-      createdAt: new Date().toISOString()
-    });
-    S.save();
-    $('mistake-note').value = '';
-    renderMistakes();
-    toast('오답을 남겼어요');
-  });
-
   /* 저장이 바뀌면 지금 화면 다시 */
   window.NaneunApp = {
     onStoreChange: function () {
       if (activeTab === 'today') renderToday();
       else if (activeTab === 'schedule') renderSchedule();
       else if (activeTab === 'exam') renderExam();
+      else if (activeTab === 'scores') renderScores();
       else if (activeTab === 'settings') renderSettings();
     }
   };
