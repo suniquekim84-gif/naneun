@@ -75,10 +75,9 @@
         </div>
         <p class="hero-title" id="dd-title">시험까지</p>
         <p class="hero-next" id="next-line">다음 일정을 계산하는 중</p>
-        <div class="hero-bar"><i id="dd-bar" style="width:0%"></i></div>
         <div class="hero-foot">
           <span id="hero-date">–</span>
-          <button class="hero-link" type="button" data-action="tab" data-tab="exam">오늘의 공부 →</button>
+          <button class="hero-link" type="button" data-action="tab" data-tab="exam">시험 범위 →</button>
         </div>
       </div>
 
@@ -189,30 +188,7 @@
             <p class="hero-next" id="exam-dday-sub">6과목 · 3일</p>
           </div>
         </div>
-        <div class="hero-bar"><i id="exam-bar" style="width:0%"></i></div>
-        <div class="hero-foot">
-          <span id="exam-progress-text">체크 0 / 0 · 0%</span>
-          <span id="exam-today-note"></span>
-        </div>
       </div>
-
-      <section class="card study-card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">오늘의 공부</h2>
-            <p class="card-sub" id="study-sub">남은 쪽수를 날마다 나눠서 알려 줘요</p>
-          </div>
-          <span class="pill pill-day" id="study-day">–</span>
-        </header>
-        <ul class="study-list" id="study-list"></ul>
-        <p class="empty" id="study-empty">오늘 배정된 공부가 없어요.</p>
-        <div class="study-actions" id="study-actions"></div>
-        <div class="study-review" id="study-review" hidden>
-          <span class="study-review-text">오답 총정리까지 하면 오늘 공부 끝!</span>
-          <button class="ghost-btn" type="button" data-action="toggle-study-review" id="study-review-btn">완료</button>
-        </div>
-        <div class="study-plan" id="study-plan"></div>
-      </section>
 
       <section class="card">
         <header class="card-head">
@@ -228,36 +204,38 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">과목별 출제 범위</h2>
-            <p class="card-sub">쪽수 구간을 하나씩 체크하면 진도율이 올라가요 · 수정으로 범위를 바꿀 수 있어요</p>
+            <p class="card-sub">한눈에 보는 범위 · 수정으로 직접 고칠 수 있어요</p>
           </div>
           <span class="pill" id="subject-count">–</span>
         </header>
-        <div class="subject-list" id="exam-subjects"></div>
+        <ul class="range-list" id="exam-subjects"></ul>
       </section>
 
-      <section class="card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">오답 노트</h2>
-            <p class="card-sub">틀린 유형만 한 줄로 남겨요</p>
-          </div>
-          <span class="pill" id="mistake-count">0개</span>
-        </header>
-        <form class="mistake-form" id="mistake-form">
-          <select class="input" id="mistake-subject"></select>
-          <input class="input" id="mistake-note" type="text" placeholder="문제 유형·틀린 이유 한 줄" maxlength="80" autocomplete="off" />
-          <button class="primary-btn" type="submit">추가</button>
-        </form>
-        <div class="mistake-list" id="mistake-list"></div>
-        <p class="empty" id="mistake-empty">아직 오답이 없어요. 시험 전 복습용으로 남겨 두세요.</p>
-      </section>
-
-      <p class="foot-note">체크한 진도와 공부 기록은 이 기기에 저장돼요.</p>
+      <p class="foot-note">출제 범위는 '수정'을 눌러 직접 고칠 수 있어요.</p>
 
     </section>
 
     <!-- ================= PAGE · 성적 ================= -->
     <section class="page" id="page-scores" data-page="scores" hidden>
+
+      <section class="card" id="goal-card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">기말 목표 · 확정 성취도</h2>
+            <p class="card-sub">수행 반영까지 넣고 계산한 기말 목표 점수예요</p>
+          </div>
+        </header>
+        <div class="goal-sum" id="goal-sum"></div>
+        <div class="eval-table-wrap">
+          <table class="eval-table goal-table">
+            <thead><tr><th>과목</th><th>중간</th><th>수행 반영</th><th>A 목표</th><th>B 목표</th></tr></thead>
+            <tbody id="goal-body"></tbody>
+          </table>
+        </div>
+        <p class="eval-note">최종 합산 90점 이상 A · 80점 이상 B 기준 (학교 최종 반올림 처리에 따라 경계 점수는 달라질 수 있어요)</p>
+        <h3 class="eval-calc-title">수행 100% 확정 과목</h3>
+        <div class="goal-done" id="goal-done"></div>
+      </section>
 
       <section class="card">
         <header class="card-head">
@@ -393,17 +371,6 @@
       <section class="card">
         <header class="card-head">
           <div>
-            <h2 class="card-title">시험 대비 진도</h2>
-            <p class="card-sub">과목별 범위 체크를 다시 시작해요</p>
-          </div>
-        </header>
-        <p class="hint">범위 체크와 오늘의 공부 기록만 지우고, 성적·수행평가는 그대로 둬요.</p>
-        <button class="ghost-btn wide" type="button" data-action="reset-prep">시험 진도 초기화</button>
-      </section>
-
-      <section class="card">
-        <header class="card-head">
-          <div>
             <h2 class="card-title">실시간 동기화</h2>
             <p class="card-sub">폰과 나은찡 폰이 같은 기록을 봐요</p>
           </div>
@@ -416,7 +383,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">앱 정보</h2>
-            <p class="card-sub">나은찡 대시보드 v1.3.0</p>
+            <p class="card-sub">나은찡 대시보드 v1.4.0</p>
           </div>
         </header>
         <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>

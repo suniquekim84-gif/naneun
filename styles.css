@@ -523,6 +523,57 @@ html.is-locked .lock { display: flex; }
   font-weight: 700;
 }
 
+/* ===================== 기말 목표 · 확정 성취도 ===================== */
+.goal-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.goal-box {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 6px;
+  text-align: center;
+  background: #fff;
+}
+.goal-box > span { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); }
+.goal-box strong { display: block; margin-top: 3px; font-family: var(--font-display); font-size: 21px; letter-spacing: -0.4px; color: var(--ink); }
+.goal-box strong em { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--muted); margin-left: 3px; }
+.goal-box.is-a strong { color: #2E8C7C; }
+.goal-box.is-b strong { color: #B4663F; }
+.goal-box.is-left strong { color: var(--lav-deep); }
+.goal-table { margin-top: 12px; }
+.goal-table td.goal-hit { font-weight: 800; color: var(--lav-deep); }
+.goal-done { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.goal-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 11.5px;
+  color: var(--ink-2);
+}
+.goal-chip b { font-size: 12px; color: var(--ink); }
+.goal-chip em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--lav-soft-2);
+  color: var(--lav-deep);
+}
+.goal-chip.grade-a em { background: var(--mint-soft); color: #2E8C7C; }
+.goal-chip.grade-b em { background: var(--peach-soft); color: #B4663F; }
+
+/* ===================== 과목별 출제 범위 (한눈에) ===================== */
+.range-list { margin-top: 12px; display: grid; gap: 8px; list-style: none; padding: 0; }
+.range-card { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.range-card.is-editing { border-color: var(--lav); box-shadow: 0 0 0 3px rgba(139, 121, 217, .10); }
+.range-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.range-card-name { font-size: 13.5px; font-weight: 800; }
+.range-card-range { margin-top: 3px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.range-add { list-style: none; }
+
 /* ===================== 과목별 체크 ===================== */
 .subject-list { display: grid; gap: 12px; margin-top: 13px; }
 .subject-card {
