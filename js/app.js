@@ -540,7 +540,7 @@
     return row.aCut >= 90 ? 80 : 60;
   }
 
-  /** 점수 하나를 39.2처럼 보기 좋게 (소수 한 자리) */
+  /** 점수를 소수 한 자리로 보기 좋게 (예: 12.5) */
   function fmtScore(n) {
     if (n == null || !isFinite(n)) return '–';
     var r = Math.round(n * 10) / 10;
