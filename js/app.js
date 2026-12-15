@@ -181,16 +181,30 @@
     $('break-note').hidden = !hasBreak;
     if (hasBreak) $('break-note').innerHTML = '댄스는 <strong>시험 때문에 12/17(목)까지 휴강</strong>이에요. 12/18부터 다시 정상이에요.';
 
-    /* 오늘 시간표 */
+    /* 오늘 시간표 — 시험일에는 평소 7교시 대신 시험 시간표 */
     var sd = S.schoolDay(key);
     var dowToday = S.parseKey(key).getDay();
-    var hasClass = sd.subjects.length > 0 && dowToday !== 0 && dowToday !== 6;
-    $('today-tt-sub').textContent = hasClass
-      ? sd.grade + ' · ' + DAY_KOR[dowToday] + '요일 · ' + sd.subjects.length + '교시'
-      : sd.grade + ' · ' + DAY_KOR[dowToday] + '요일';
+    var examTt = examDayRows(key);
+    var hasClass = examTt ? examTt.rows.length > 0 : (sd.subjects.length > 0 && dowToday !== 0 && dowToday !== 6);
+    if (examTt) {
+      $('today-tt-sub').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 · ' +
+        (examDismiss(examTt) ? examDismiss(examTt) + ' 하교' : examTt.rows.length + '교시');
+    } else {
+      $('today-tt-sub').textContent = hasClass
+        ? sd.grade + ' · ' + DAY_KOR[dowToday] + '요일 · ' + sd.subjects.length + '교시'
+        : sd.grade + ' · ' + DAY_KOR[dowToday] + '요일';
+    }
     var ttBox = $('today-tt');
     ttBox.innerHTML = '';
-    if (hasClass) {
+    if (examTt) {
+      var ecur = currentExamPeriod(key);
+      examTt.rows.forEach(function (r) {
+        var li = document.createElement('li');
+        li.className = 'tt-chip' + (ecur && ecur.no === r.no ? ' is-now' : '') + (ecur && ecur.next === r.no ? ' is-next' : '');
+        li.innerHTML = '<span class="ttc-no">' + r.no + '</span><span class="ttc-sub">' + esc(r.subject) + '</span>';
+        ttBox.appendChild(li);
+      });
+    } else if (hasClass) {
       var cur = currentSchoolPeriod(key);
       sd.subjects.forEach(function (p, i) {
         var li = document.createElement('li');
@@ -354,6 +368,63 @@
     });
   }
 
+  /* ---------- 시험일 시간표 (기말고사 기간에는 평소 1~7교시 대신 시험 시간표) ---------- */
+  /** `1교시 자치·자습 09:10~09:55` 같은 안내문에서 1교시 이름과 시각을 읽습니다 */
+  function selfStudySlot(note) {
+    var out = { subject: '자치 · 자습', start: '09:10', end: '09:55' };
+    var text = String(note || '');
+    var m = text.match(/(\d{1,2}:\d{2})\s*[~\-–]\s*(\d{1,2}:\d{2})/);
+    if (m) { out.start = m[1]; out.end = m[2]; }
+    var head = text.split(/\d{1,2}:\d{2}/)[0] || '';
+    head = head.replace(/\d+\s*교시/, '').replace(/^[\s·,~\-]+|[\s·,~\-]+$/g, '').replace(/\s*·\s*/g, ' · ').trim();
+    if (head) out.subject = head;
+    return out;
+  }
+
+  /** 그 날이 시험일이면 시험 시간표 줄(1교시 자치·자습 + 시험 과목)을, 아니면 null */
+  function examDayRows(key) {
+    var prep = state().examPrep || {};
+    var days = prep.days || [];
+    var idx = -1;
+    for (var i = 0; i < days.length; i++) {
+      if (days[i] && days[i].date === key) { idx = i; break; }
+    }
+    if (idx < 0) return null;
+    var day = days[idx];
+    var first = selfStudySlot(day.note);
+    var rows = [{ no: 1, time: first.start, end: first.end, subject: first.subject, room: '' }];
+    (day.slots || []).forEach(function (s, i) {
+      rows.push({ no: i + 2, time: s.start, end: s.end, subject: s.subject, room: '' });
+    });
+    return { dayNum: idx + 1, day: day, rows: rows, title: prep.title || '' };
+  }
+
+  /** `기말고사` / `시험` — 시험 이름에서 골라 씁니다 */
+  function examWord(info) {
+    return String((info && info.title) || '').indexOf('기말') >= 0 ? '기말고사' : '시험';
+  }
+
+  /** 시험일 시간표의 마지막 교시가 끝나는 시각 (하교) */
+  function examDismiss(info) {
+    var last = info.rows[info.rows.length - 1];
+    return last && last.end ? last.end : '';
+  }
+
+  /** 지금 시험 교시와 다음 교시 (오늘이 아니면 null) */
+  function currentExamPeriod(key) {
+    var info = examDayRows(key);
+    if (!info || key !== todayKey()) return null;
+    var now = nowMin();
+    var cur = null, next = null;
+    info.rows.forEach(function (r) {
+      var start = toMin(r.time);
+      var end = r.end ? toMin(r.end) : start + 45;
+      if (now >= start && now < end) cur = r;
+      if (!cur && !next && start > now) next = r;
+    });
+    return { no: cur ? cur.no : 0, next: cur ? 0 : (next ? next.no : 0) };
+  }
+
   /** 지금 교시와 다음 교시 (오늘이 아니면 null) */
   function currentSchoolPeriod(key) {
     if (key !== todayKey()) return null;
@@ -377,8 +448,6 @@
     var dow = S.parseKey(todayK).getDay();
     if (ttDay == null) ttDay = (dow === 0 || dow === 6) ? 1 : dow;
 
-    $('tt-title').textContent = (school.grade || '1학년') + ' 시간표';
-    $('tt-sub').textContent = '1교시 ' + ((school.periods || [])[0] || '09:00') + ' 시작 · 7교시까지';
     $('tt-today-pill').textContent = DAY_KOR[dow] + '요일';
 
     /* 요일 탭 */
@@ -394,10 +463,21 @@
       tabs.appendChild(b);
     });
 
-    /* 선택 요일 교시별 */
+    /* 선택 요일 교시별 — 그 주 그 요일이 시험일이면 시험 시간표 */
     var key = S.shiftKey(todayK, ttDay - dow);
-    var cur = (ttDay === dow) ? currentSchoolPeriod(todayK) : null;
-    var rows = schoolRows(key);
+    var examTt = examDayRows(key);
+    if (examTt) {
+      $('tt-title').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 시간표';
+      $('tt-sub').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 · 1교시 ' + examTt.rows[0].subject +
+        ' ' + examTt.rows[0].time + (examDismiss(examTt) ? ' · ' + examDismiss(examTt) + ' 하교' : '');
+    } else {
+      $('tt-title').textContent = (school.grade || '1학년') + ' 시간표';
+      $('tt-sub').textContent = '1교시 ' + ((school.periods || [])[0] || '09:00') + ' 시작 · 7교시까지';
+    }
+    var cur = examTt
+      ? (ttDay === dow ? currentExamPeriod(todayK) : null)
+      : (ttDay === dow ? currentSchoolPeriod(todayK) : null);
+    var rows = examTt ? examTt.rows : schoolRows(key);
     var list = $('tt-list');
     list.innerHTML = '';
     rows.forEach(function (r) {
