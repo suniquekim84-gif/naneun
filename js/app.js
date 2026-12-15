@@ -468,8 +468,9 @@
     var examTt = examDayRows(key);
     if (examTt) {
       $('tt-title').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 시간표';
-      $('tt-sub').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 · 1교시 ' + examTt.rows[0].subject +
-        ' ' + examTt.rows[0].time + (examDismiss(examTt) ? ' · ' + examDismiss(examTt) + ' 하교' : '');
+      $('tt-sub').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 · ' +
+        examTt.rows[0].subject.replace(/\s*·\s*/g, '·') + ' ' + examTt.rows[0].time +
+        (examDismiss(examTt) ? ' · ' + examDismiss(examTt) + ' 하교' : '');
     } else {
       $('tt-title').textContent = (school.grade || '1학년') + ' 시간표';
       $('tt-sub').textContent = '1교시 ' + ((school.periods || [])[0] || '09:00') + ' 시작 · 7교시까지';
