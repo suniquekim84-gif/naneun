@@ -239,7 +239,7 @@ html.is-locked .lock { display: flex; }
   letter-spacing: -0.3px;
   color: var(--ink);
 }
-.card-sub { margin-top: 3px; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.card-sub { margin-top: 3px; font-size: 12px; color: var(--muted); line-height: 1.4; word-break: keep-all; overflow-wrap: anywhere; }
 
 .pill {
   flex: none;
