@@ -10,7 +10,7 @@
 
   var DAY_KOR = ['일', '월', '화', '수', '목', '금', '토'];
   var activeTab = 'today';
-  var evalOpen = false;
+  var evalOpen = true;    /* 평가계획·환산 점수는 처음부터 펼쳐서 보여 줍니다 */
   var ttDay = null;
   var ttWeekOpen = false;
   var toastTimer = null;
@@ -644,16 +644,23 @@
   function renderGoal() {
     var plan = state().evalPlan || [];
 
-    /* 수행 100%로 이미 확정된 과목과, 기말로 결정되는 과목 */
+    /* 성취도가 이미 정해진 과목(수행만 100%인 과목 + 기말 점수까지 들어온 과목)과,
+       기말 점수를 기다리는 과목 */
     var fixed = [];
+    var finalRows = [];
     plan.forEach(function (row) {
-      if (row.final > 0) return;
+      if (row.final > 0) {
+        var res = evalResult(row);
+        if (res.score == null) { finalRows.push(row); return; }
+        var doneGrade = res.score >= row.aCut ? 'A' : (res.score >= bCutOf(row) ? 'B' : 'C');
+        fixed.push({ name: row.name, score: res.score, grade: doneGrade, withFinal: true });
+        return;
+      }
       var perf = perfScoreFor(row.name);
       if (perf == null) return;
       var grade = perf >= row.aCut ? 'A' : (perf >= bCutOf(row) ? 'B' : 'C');
-      fixed.push({ name: row.name, score: perf, grade: grade });
+      fixed.push({ name: row.name, score: perf, grade: grade, withFinal: false });
     });
-    var finalRows = plan.filter(function (row) { return row.final > 0; });
     var aCount = fixed.filter(function (f) { return f.grade === 'A'; }).length;
     var bCount = fixed.filter(function (f) { return f.grade === 'B'; }).length;
 
@@ -690,7 +697,8 @@
     if (doneBox) {
       doneBox.innerHTML = fixed.length
         ? fixed.map(function (f) {
-          return '<span class="goal-chip grade-' + f.grade.toLowerCase() + '">' +
+          return '<span class="goal-chip grade-' + f.grade.toLowerCase() + '"' +
+            (f.withFinal ? ' title="기말 점수까지 반영한 환산 점수"' : '') + '>' +
             '<b>' + esc(f.name) + '</b>' + fmtScore(f.score) + '점<em>' + f.grade + '</em></span>';
         }).join('')
         : '<p class="hint">수행 점수를 넣으면 확정 성취도가 보여요.</p>';
