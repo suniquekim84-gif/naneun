@@ -77,7 +77,7 @@
         <p class="hero-next" id="next-line">다음 일정을 계산하는 중</p>
         <div class="hero-foot">
           <span id="hero-date">–</span>
-          <button class="hero-link" type="button" data-action="tab" data-tab="exam">시험 범위 →</button>
+          <button class="hero-link" type="button" data-action="tab" data-tab="schedule">시험 범위 →</button>
         </div>
       </div>
 
@@ -126,8 +126,8 @@
       <section class="card">
         <header class="card-head">
           <div>
-            <h2 class="card-title" id="tt-title">1학년 시간표</h2>
-            <p class="card-sub" id="tt-sub">1교시 09:00 시작</p>
+            <h2 class="card-title" id="tt-title">이번 주 시간표</h2>
+            <p class="card-sub" id="tt-sub">–</p>
           </div>
           <span class="pill" id="tt-today-pill">–</span>
         </header>
@@ -136,7 +136,30 @@
         <button class="ghost-btn wide" type="button" data-action="toggle-tt-week" id="tt-week-toggle">주간 표로 보기</button>
         <div class="tt-week-wrap" id="tt-week-wrap" hidden>
           <table class="tt-week" id="tt-week"></table>
+          <p class="tt-week-note" id="tt-week-note" hidden></p>
         </div>
+      </section>
+
+      <div class="hero hero-exam">
+        <span class="hero-kicker" id="exam-kicker">방교중 1학년 · 2026 2학기 기말</span>
+        <div class="exam-dday">
+          <p class="hero-badge big" id="exam-dd">D–</p>
+          <div class="exam-dday-text">
+            <p class="hero-title small" id="exam-range">–</p>
+            <p class="hero-next" id="exam-dday-sub">6과목 · 3일</p>
+          </div>
+        </div>
+      </div>
+
+      <section class="card">
+        <header class="card-head">
+          <div>
+            <h2 class="card-title">과목별 출제 범위</h2>
+            <p class="card-sub">한눈에 보는 범위 · 수정으로 직접 고칠 수 있어요</p>
+          </div>
+          <span class="pill" id="subject-count">–</span>
+        </header>
+        <ul class="range-list" id="exam-subjects"></ul>
       </section>
 
       <section class="card">
@@ -173,45 +196,6 @@
         <ul class="perf-list" id="perf-list"></ul>
         <p class="empty" id="perf-empty">아직 수행평가를 넣지 않았어요. 평가계획을 보고 하나씩 추가해 보세요.</p>
       </section>
-
-    </section>
-
-    <!-- ================= PAGE · 시험 대비 ================= -->
-    <section class="page" id="page-exam" data-page="exam" hidden>
-
-      <div class="hero hero-exam">
-        <span class="hero-kicker" id="exam-kicker">방교중 1학년 · 2026 2학기 기말</span>
-        <div class="exam-dday">
-          <p class="hero-badge big" id="exam-dd">D–</p>
-          <div class="exam-dday-text">
-            <p class="hero-title small" id="exam-range">–</p>
-            <p class="hero-next" id="exam-dday-sub">6과목 · 3일</p>
-          </div>
-        </div>
-      </div>
-
-      <section class="card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">시험 시간표</h2>
-            <p class="card-sub">1교시는 사흘 다 자치·자습이에요</p>
-          </div>
-        </header>
-        <div class="exam-days" id="exam-days"></div>
-      </section>
-
-      <section class="card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">과목별 출제 범위</h2>
-            <p class="card-sub">한눈에 보는 범위 · 수정으로 직접 고칠 수 있어요</p>
-          </div>
-          <span class="pill" id="subject-count">–</span>
-        </header>
-        <ul class="range-list" id="exam-subjects"></ul>
-      </section>
-
-      <p class="foot-note">출제 범위는 '수정'을 눌러 직접 고칠 수 있어요.</p>
 
     </section>
 
@@ -359,7 +343,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">앱 정보</h2>
-            <p class="card-sub">나은찡 대시보드 v1.4.3</p>
+            <p class="card-sub">나은찡 대시보드 v1.4.4</p>
           </div>
         </header>
         <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>
@@ -373,7 +357,6 @@
   <nav class="tabbar" aria-label="주요 화면">
     <button class="tab-item is-active" type="button" data-action="tab" data-tab="today"><span class="tab-icon">☀️</span><span>오늘</span></button>
     <button class="tab-item" type="button" data-action="tab" data-tab="schedule"><span class="tab-icon">🗓️</span><span>스케줄</span></button>
-    <button class="tab-item" type="button" data-action="tab" data-tab="exam"><span class="tab-icon">📚</span><span>시험</span></button>
     <button class="tab-item" type="button" data-action="tab" data-tab="scores"><span class="tab-icon">📊</span><span>성적</span></button>
     <button class="tab-item" type="button" data-action="tab" data-tab="settings"><span class="tab-icon">⚙️</span><span>설정</span></button>
   </nav>
