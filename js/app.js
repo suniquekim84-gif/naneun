@@ -46,6 +46,20 @@
     return (a.getMonth() + 1) + '월 ' + a.getDate() + '일(' + DAY_KOR[a.getDay()] + ') ~ ' +
       (b.getMonth() + 1) + '월 ' + b.getDate() + '일(' + DAY_KOR[b.getDay()] + ')';
   }
+  /** '12/14' 처럼 짧은 날짜 */
+  function fmtShort(key) {
+    var d = S.parseKey(key);
+    return (d.getMonth() + 1) + '/' + d.getDate();
+  }
+  /** 그 날이 속한 주의 월요일 */
+  function weekMonday(key) {
+    var dow = S.parseKey(key).getDay();
+    return S.shiftKey(key, -((dow + 6) % 7));
+  }
+  /** class 문자열 만들기 (빈 값은 뺍니다) */
+  function cls() {
+    return Array.prototype.slice.call(arguments).filter(Boolean).join(' ');
+  }
 
   /** 화면을 다시 그린 뒤 그 입력칸으로 커서를 옮깁니다 */
   function focusSoon(selector) {
@@ -252,9 +266,10 @@
   }
 
   /* =========================================================
-     시험 대비
+     시험 요약 (스케줄 탭 아래) — D-day · 기간 · 과목별 출제 범위
+     시험 날 시간표는 위 '이번 주 시간표'에 함께 나옵니다.
      ========================================================= */
-  function renderExam() {
+  function renderExamSummary() {
     var info = examState();
     var prep = info.prep;
 
@@ -264,24 +279,6 @@
     var subjects = prep.subjects || [];
     $('exam-dday-sub').textContent = subjects.length + '과목 · ' + (prep.days || []).length + '일';
     $('subject-count').textContent = subjects.length + '과목';
-
-    /* 시험 시간표 */
-    var days = $('exam-days');
-    days.innerHTML = '';
-    (prep.days || []).forEach(function (day) {
-      var box = document.createElement('div');
-      box.className = 'exam-day' + (day.date === info.today ? ' is-today' : '');
-      var rows = day.slots.map(function (s, i) {
-        return '<div class="exam-slot"><span class="ord">' + (i + 2) + '</span>' +
-          '<span class="name">' + esc(s.subject) + '</span>' +
-          '<span class="time">' + esc(s.start) + '~' + esc(s.end) + '</span></div>';
-      }).join('');
-      box.innerHTML = '<div class="exam-day-head"><span class="exam-day-date">' + esc(day.label) + '</span>' +
-        '<span class="exam-day-note">' + esc(day.note || '') + '</span></div>' +
-        '<div class="exam-slot"><span class="ord">1</span><span class="name">자치 · 자습</span><span class="time">09:10~09:55</span></div>' +
-        rows;
-      days.appendChild(box);
-    });
 
     /* 과목별 출제 범위 — 체크 없이 한눈에 */
     var wrap = $('exam-subjects');
@@ -448,37 +445,50 @@
     var dow = S.parseKey(todayK).getDay();
     if (ttDay == null) ttDay = (dow === 0 || dow === 6) ? 1 : dow;
 
+    /* 이번 주(월~일) — 그 주 월요일을 기준으로 봅니다 */
+    var monday = weekMonday(todayK);
+    var sunday = S.shiftKey(monday, 6);
+    var weekLabel = fmtShort(monday) + ' ~ ' + fmtShort(sunday);
+    var examWeek = false;
+    var weekDays = [1, 2, 3, 4, 5].map(function (d) {
+      var k = S.shiftKey(monday, d - 1);
+      var ex = examDayRows(k);
+      if (ex) examWeek = true;
+      return { dow: d, key: k, exam: ex };
+    });
+
     $('tt-today-pill').textContent = DAY_KOR[dow] + '요일';
 
-    /* 요일 탭 */
+    /* 요일 탭 — 시험일은 점으로 표시 */
     var tabs = $('tt-days');
     tabs.innerHTML = '';
-    [1, 2, 3, 4, 5].forEach(function (d) {
+    weekDays.forEach(function (day) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'day-tab' + (ttDay === d ? ' is-active' : '') + (d === dow ? ' is-today' : '');
-      b.textContent = DAY_KOR[d];
+      b.className = 'day-tab' + (ttDay === day.dow ? ' is-active' : '') +
+        (day.dow === dow ? ' is-today' : '') + (day.exam ? ' is-exam' : '');
+      b.textContent = DAY_KOR[day.dow];
       b.setAttribute('data-action', 'tt-day');
-      b.setAttribute('data-day', d);
+      b.setAttribute('data-day', day.dow);
       tabs.appendChild(b);
     });
 
-    /* 선택 요일 교시별 — 그 주 그 요일이 시험일이면 시험 시간표 */
-    var key = S.shiftKey(todayK, ttDay - dow);
-    var examTt = examDayRows(key);
+    /* 고른 요일 교시별 — 그 주 그 요일이 시험일이면 시험 시간표 */
+    var sel = weekDays[ttDay - 1] || weekDays[0];
+    var examTt = sel.exam;
+    $('tt-title').textContent = '이번 주 시간표';
     if (examTt) {
-      $('tt-title').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 시간표';
-      $('tt-sub').textContent = examWord(examTt) + ' ' + examTt.dayNum + '일차 · ' +
-        examTt.rows[0].subject.replace(/\s*·\s*/g, '·') + ' ' + examTt.rows[0].time +
+      $('tt-sub').textContent = weekLabel + ' · ' + examWord(examTt) + ' ' + examTt.dayNum + '일차' +
         (examDismiss(examTt) ? ' · ' + examDismiss(examTt) + ' 하교' : '');
+    } else if (examWeek) {
+      $('tt-sub').textContent = weekLabel + ' · 정규 수업 (시험 주)';
     } else {
-      $('tt-title').textContent = (school.grade || '1학년') + ' 시간표';
-      $('tt-sub').textContent = '1교시 ' + ((school.periods || [])[0] || '09:00') + ' 시작 · 7교시까지';
+      $('tt-sub').textContent = weekLabel + ' · 1교시 ' + ((school.periods || [])[0] || '09:00') + ' 시작';
     }
     var cur = examTt
-      ? (ttDay === dow ? currentExamPeriod(todayK) : null)
-      : (ttDay === dow ? currentSchoolPeriod(todayK) : null);
-    var rows = examTt ? examTt.rows : schoolRows(key);
+      ? (sel.key === todayK ? currentExamPeriod(todayK) : null)
+      : (sel.key === todayK ? currentSchoolPeriod(todayK) : null);
+    var rows = examTt ? examTt.rows : schoolRows(sel.key);
     var list = $('tt-list');
     list.innerHTML = '';
     rows.forEach(function (r) {
@@ -495,24 +505,53 @@
       list.appendChild(li);
     });
 
-    /* 주간 표 */
+    /* 주간 표 — 시험 주에는 시험일 칸에 시험 시간표를 그대로 보여 줍니다 */
     $('tt-week-toggle').textContent = ttWeekOpen ? '주간 표 접기' : '주간 표로 보기';
     $('tt-week-wrap').hidden = !ttWeekOpen;
     if (ttWeekOpen) {
       var maxPeriods = (school.periods || []).length;
+      weekDays.forEach(function (day) {
+        if (day.exam && day.exam.rows.length > maxPeriods) maxPeriods = day.exam.rows.length;
+      });
       var html = '<thead><tr><th>교시</th>' +
-        [1, 2, 3, 4, 5].map(function (d) { return '<th' + (d === dow ? ' class="is-today"' : '') + '>' + DAY_KOR[d] + '</th>'; }).join('') +
+        weekDays.map(function (day) {
+          var thCls = cls(day.dow === dow ? 'is-today' : '', day.exam ? 'is-exam' : '');
+          return '<th' + (thCls ? ' class="' + thCls + '"' : '') + '>' + DAY_KOR[day.dow] +
+            (day.exam ? '<i>시험</i>' : '') + '</th>';
+        }).join('') +
         '</tr></thead><tbody>';
       for (var i = 0; i < maxPeriods; i++) {
-        html += '<tr><th>' + (i + 1) + '<span>' + (school.periods || [])[i] + '</span></th>';
-        [1, 2, 3, 4, 5].forEach(function (d) {
-          var p = (school.days && school.days[d] && school.days[d][i]) || null;
-          html += '<td' + (d === dow ? ' class="is-today"' : '') + '>' + (p ? esc(p.subject) + (p.room ? '<span>' + esc(p.room) + '</span>' : '') : '—') + '</td>';
+        html += '<tr><th>' + (i + 1) + '<span>' + ((school.periods || [])[i] || '') + '</span></th>';
+        weekDays.forEach(function (day) {
+          var isToday = day.dow === dow;
+          if (day.exam) {
+            if (i > 0) return;   /* 시험일은 한 칸을 세로로 합쳐서 */
+            var lines = day.exam.rows.map(function (r) {
+              /* 좁은 칸이라 '자치·자습'처럼 붙여 씁니다 */
+              return '<b>' + esc(r.subject.replace(/\s*·\s*/g, '·')) + '</b><span>' + esc(r.time) + '</span>';
+            }).join('');
+            html += '<td rowspan="' + maxPeriods + '" class="' + cls('tt-week-examcell', isToday ? 'is-today' : '') + '">' + lines + '</td>';
+            return;
+          }
+          var p = (school.days && school.days[day.dow] && school.days[day.dow][i]) || null;
+          html += '<td' + (isToday ? ' class="is-today"' : '') + '>' +
+            (p ? esc(p.subject) + (p.room ? '<span>' + esc(p.room) + '</span>' : '') : '—') + '</td>';
         });
         html += '</tr>';
       }
       html += '</tbody>';
       $('tt-week').innerHTML = html;
+
+      var examDays = weekDays.filter(function (day) { return day.exam; });
+      var note = $('tt-week-note');
+      if (examDays.length) {
+        note.hidden = false;
+        note.innerHTML = examDays.map(function (day) { return DAY_KOR[day.dow]; }).join('·') +
+          '은 시험 시간표로 바뀌어요.<br>마지막 시험 뒤 ' + esc(examDismiss(examDays[0].exam)) + ' 하교';
+      } else {
+        note.hidden = true;
+        note.innerHTML = '';
+      }
     }
   }
 
@@ -908,6 +947,7 @@
      ========================================================= */
   function renderSchedule() {
     renderTimetable();
+    renderExamSummary();
     renderPerformance();
 
     /* 주간 학원 스케줄 */
@@ -951,15 +991,15 @@
   function renderTab(tab) {
     if (tab === 'today') renderToday();
     else if (tab === 'schedule') renderSchedule();
-    else if (tab === 'exam') renderExam();
     else if (tab === 'scores') renderScores();
     else if (tab === 'settings') renderSettings();
   }
 
   function switchTab(tab) {
     if (!tab) return;
+    if (tab === 'exam') tab = 'schedule';   /* 시험 탭은 스케줄 탭으로 합쳤어요 */
     activeTab = tab;
-    ['today', 'schedule', 'exam', 'scores', 'settings'].forEach(function (name) {
+    ['today', 'schedule', 'scores', 'settings'].forEach(function (name) {
       var page = $('page-' + name);
       if (page) page.hidden = name !== tab;
     });
@@ -990,19 +1030,19 @@
       /* ---------- 시험 범위 직접 편집 ---------- */
       case 'edit-subject':
         examEdit = { mode: 'edit', id: el.getAttribute('data-subject') };
-        renderExam();
+        renderExamSummary();
         focusSoon("#exam-subjects .subject-form [name='range']");
         break;
 
       case 'add-exam-subject':
         examEdit = { mode: 'new', id: '' };
-        renderExam();
+        renderExamSummary();
         focusSoon("#exam-subjects .subject-form [name='name']");
         break;
 
       case 'cancel-subject':
         examEdit = null;
-        renderExam();
+        renderExamSummary();
         break;
 
       case 'del-exam-subject': {
@@ -1015,7 +1055,7 @@
         (delSub.parts || []).forEach(function (p) { delete delChecks[p.id]; });
         examEdit = null;
         S.save();
-        renderExam();
+        renderExamSummary();
         toast(delSub.name + ' 과목을 지웠어요');
         break;
       }
@@ -1151,7 +1191,7 @@
       if (rangeChanged) existing.parts = S.buildParts(existing.id, segs);
       examEdit = null;
       S.save();
-      renderExam();
+      renderExamSummary();
       toast(existing.name + ' 범위를 저장했어요');
       return;
     }
@@ -1160,7 +1200,7 @@
     prep.subjects.push(sub);
     examEdit = null;
     S.save();
-    renderExam();
+    renderExamSummary();
     toast(name + ' 과목을 추가했어요');
   }
 
@@ -1302,7 +1342,6 @@
       if (active && active.getAttribute && active.getAttribute('data-eval')) return;
       if (activeTab === 'today') renderToday();
       else if (activeTab === 'schedule') renderSchedule();
-      else if (activeTab === 'exam') renderExam();
       else if (activeTab === 'scores') renderScores();
       else if (activeTab === 'settings') renderSettings();
     }
