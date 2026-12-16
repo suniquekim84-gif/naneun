@@ -489,40 +489,6 @@ html.is-locked .lock { display: flex; }
 .week-flag { flex: none; font-size: 10px; font-weight: 700; color: #B4663F; }
 .week-flag.break { color: var(--muted); }
 
-/* ===================== 시험 시간표 ===================== */
-.exam-days { display: grid; gap: 10px; margin-top: 13px; }
-.exam-day {
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  padding: 12px 12px 10px;
-  background: linear-gradient(180deg, #FDFCFF, #FAF7FF);
-}
-.exam-day.is-today { border-color: #D9CDF7; background: linear-gradient(180deg, #F6F1FF, #F1EAFF); }
-.exam-day-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.exam-day-date { font-size: 13.5px; font-weight: 800; }
-.exam-day-note { font-size: 10.5px; color: var(--muted); }
-.exam-slot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(96, 78, 150, .06);
-}
-.exam-slot .name { flex: 1; font-size: 13.5px; font-weight: 700; }
-.exam-slot .time { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.exam-slot .ord {
-  width: 20px; height: 20px; flex: none;
-  display: grid; place-items: center;
-  border-radius: 7px;
-  background: var(--peach-soft);
-  color: #B4663F;
-  font-size: 10.5px;
-  font-weight: 700;
-}
-
 /* ===================== 기말 목표 · 확정 성취도 ===================== */
 .goal-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
 .goal-box {
@@ -841,7 +807,7 @@ html.is-locked .lock { display: flex; }
   z-index: 20;
   width: min(var(--app-width), calc(100% - 20px));
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 1px;
   padding: 7px 5px;
   border-radius: 22px;
@@ -934,6 +900,16 @@ html.is-locked .lock { display: flex; }
   background: var(--lav);
 }
 .day-tab.is-active.is-today::after { background: #fff; }
+/* 시험일 요일 탭 — 오른쪽 위 점 */
+.day-tab.is-exam::before {
+  content: '';
+  position: absolute;
+  top: 5px; right: 5px;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--peach);
+}
+.day-tab.is-exam.is-active::before { background: #FFE3D2; }
 
 .tt-list { margin-top: 13px; }
 .tt-row {
@@ -963,6 +939,27 @@ html.is-locked .lock { display: flex; }
 .tt-week td { color: var(--ink-2); font-weight: 700; }
 .tt-week td span { display: block; font-size: 8.5px; font-weight: 400; color: var(--muted); }
 .tt-week td.is-today, .tt-week th.is-today { background: #F4EFFF; }
+.tt-week thead th.is-exam { background: var(--peach-soft); color: #8A4B2A; }
+.tt-week thead th.is-exam.is-today { background: #FCE0D0; }
+.tt-week thead th i { display: block; font-style: normal; font-size: 8px; font-weight: 800; color: #B4663F; }
+.tt-week td.tt-week-examcell { vertical-align: top; padding: 6px 3px; background: #FFF9F4; }
+.tt-week td.tt-week-examcell.is-today { background: #FDEFE4; }
+.tt-week td.tt-week-examcell b {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+.tt-week td.tt-week-examcell span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 8px;
+  color: #B07A55;
+  font-variant-numeric: tabular-nums;
+}
+.tt-week-note { margin-top: 8px; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
 
 /* ===================== 성적 막대 (나 vs 평균) ===================== */
 .sbg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
@@ -1263,9 +1260,8 @@ html.is-locked .lock { display: flex; }
   .hero-title { font-size: 24px; }
 
   #page-today > .card:nth-of-type(3),
-  #page-exam > .card:nth-of-type(3),
-  #page-exam > .card:nth-of-type(4),
-  #page-schedule > .card:nth-of-type(3) { grid-column: 1 / -1; }
+  #page-schedule > .card:nth-of-type(1),
+  #page-schedule > .card:nth-of-type(2) { grid-column: 1 / -1; }
   #page-scores > .card:nth-of-type(n+3) { grid-column: 1 / -1; }
   .subject-list { grid-template-columns: 1fr 1fr; }
   .score-input-list { grid-template-columns: 1fr 1fr; }
