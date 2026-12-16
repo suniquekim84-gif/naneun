@@ -552,48 +552,14 @@
 
   function renderScores() {
     var st = state();
-    var exam = selectedExam();
 
-    var chips = $('exam-chips');
-    chips.innerHTML = '';
-    st.exams.forEach(function (e) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'chip' + (exam && e.id === exam.id ? ' is-active' : '');
-      b.textContent = e.name;
-      b.setAttribute('data-action', 'select-exam');
-      b.setAttribute('data-exam', e.id);
-      chips.appendChild(b);
-    });
-    if (!st.exams.length) {
-      var none = document.createElement('span');
-      none.className = 'chip dashed';
-      none.textContent = '기록이 없어요';
-      chips.appendChild(none);
-    }
+    var pill = $('exam-count');
+    if (pill) pill.textContent = st.exams.length ? st.exams.length + '개' : '–';
 
     $('btn-new-exam').hidden = false;
     renderGoal();
     renderEval();
-
-    if (!exam) {
-      $('score-exam-name').textContent = '시험을 추가해 주세요';
-      $('score-exam-date').textContent = '오른쪽 아래 + 새 시험 추가';
-      $('stat-total').textContent = '–';
-      $('stat-avg').textContent = '–';
-      $('stat-diff').textContent = '–';
-      $('stat-diff').className = '';
-      $('score-bars').innerHTML = '';
-      $('score-empty').hidden = false;
-      $('score-inputs').innerHTML = '';
-      return;
-    }
-
-    $('score-exam-name').textContent = exam.name;
-    $('score-exam-date').textContent = (exam.date ? fmtDate(exam.date) : '날짜 미입력') +
-      (exam.date && exam.date > todayKey() ? ' · 아직 보기 전' : '') +
-      (exam.type === 'midterm' ? ' · 중간고사' : '');
-    renderScoreSummary();
+    renderExamCards();
   }
 
   /* ---------- 평가계획 · 환산 점수 ---------- */
@@ -644,23 +610,24 @@
   function renderGoal() {
     var plan = state().evalPlan || [];
 
-    /* 성취도가 이미 정해진 과목(수행만 100%인 과목 + 기말 점수까지 들어온 과목)과,
-       기말 점수를 기다리는 과목 */
-    var fixed = [];
-    var finalRows = [];
+    /* 수행만으로 성취도가 확정된 과목(기말 0%)과, 기말 점수까지 반영해 확정된 과목을 따로 모읍니다. */
+    var perfFixed = [];     /* 수행 100% 확정 과목 */
+    var finalFixed = [];    /* 기말 반영 확정 과목 */
+    var finalRows = [];     /* 기말 점수를 기다리는 과목 */
     plan.forEach(function (row) {
       if (row.final > 0) {
         var res = evalResult(row);
         if (res.score == null) { finalRows.push(row); return; }
         var doneGrade = res.score >= row.aCut ? 'A' : (res.score >= bCutOf(row) ? 'B' : 'C');
-        fixed.push({ name: row.name, score: res.score, grade: doneGrade, withFinal: true });
+        finalFixed.push({ name: row.name, score: res.score, grade: doneGrade, withFinal: true });
         return;
       }
       var perf = perfScoreFor(row.name);
       if (perf == null) return;
       var grade = perf >= row.aCut ? 'A' : (perf >= bCutOf(row) ? 'B' : 'C');
-      fixed.push({ name: row.name, score: perf, grade: grade, withFinal: false });
+      perfFixed.push({ name: row.name, score: perf, grade: grade, withFinal: false });
     });
+    var fixed = perfFixed.concat(finalFixed);
     var aCount = fixed.filter(function (f) { return f.grade === 'A'; }).length;
     var bCount = fixed.filter(function (f) { return f.grade === 'B'; }).length;
 
@@ -693,15 +660,26 @@
       }).join('');
     }
 
+    function chipHtml(list) {
+      return list.map(function (f) {
+        return '<span class="goal-chip grade-' + f.grade.toLowerCase() + '"' +
+          (f.withFinal ? ' title="기말 점수까지 반영한 환산 점수"' : '') + '>' +
+          '<b>' + esc(f.name) + '</b>' + fmtScore(f.score) + '점<em>' + f.grade + '</em></span>';
+      }).join('');
+    }
+
     var doneBox = $('goal-done');
     if (doneBox) {
-      doneBox.innerHTML = fixed.length
-        ? fixed.map(function (f) {
-          return '<span class="goal-chip grade-' + f.grade.toLowerCase() + '"' +
-            (f.withFinal ? ' title="기말 점수까지 반영한 환산 점수"' : '') + '>' +
-            '<b>' + esc(f.name) + '</b>' + fmtScore(f.score) + '점<em>' + f.grade + '</em></span>';
-        }).join('')
+      doneBox.innerHTML = perfFixed.length
+        ? chipHtml(perfFixed)
         : '<p class="hint">수행 점수를 넣으면 확정 성취도가 보여요.</p>';
+    }
+
+    var finalBox = $('goal-final-done');
+    if (finalBox) {
+      finalBox.innerHTML = finalFixed.length
+        ? chipHtml(finalFixed)
+        : '<p class="hint">기말 점수까지 들어오면 여기에 보여요.</p>';
     }
   }
 
@@ -774,46 +752,71 @@
     });
   }
 
-  function renderScoreSummary() {
-    var exam = selectedExam();
-    if (!exam) return;
-    var sum = examSummary(exam);
-    $('stat-total').textContent = sum.count ? sum.total : '–';
-    $('stat-avg').textContent = sum.avg != null ? (Math.round(sum.avg * 10) / 10) : '–';
+  /* ---------- 성적 기록 · 시험마다 요약 카드(중간·기말 모두 한 화면에) ---------- */
+  /** 최근 시험부터 보여 주기 위한 정렬 키 (날짜가 없으면 가장 오래된 것) */
+  function examSortKey(exam) {
+    var d = String((exam && exam.date) || '');
+    return /^\d{4}-\d{2}-\d{2}/.test(d) ? d.slice(0, 10) : '';
+  }
 
+  function sortedExams() {
+    return state().exams.slice().sort(function (a, b) {
+      var ka = examSortKey(a), kb = examSortKey(b);
+      if (ka === kb) return 0;
+      return ka < kb ? 1 : -1;
+    });
+  }
+
+  function examDateText(exam) {
+    var d = String((exam && exam.date) || '');
+    if (!d) return '날짜 미입력';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+    return fmtDate(d) + (d > todayKey() ? ' · 아직 보기 전' : '');
+  }
+
+  function examKindText(exam) {
+    if (exam.type === 'midterm') return ' · 중간고사';
+    if (exam.type === 'final') return ' · 기말고사';
+    return '';
+  }
+
+  function examCardHtml(exam) {
+    var sum = examSummary(exam);
     var prev = previousExam(exam);
-    var diffEl = $('stat-diff');
+    var diffTxt = '–', diffCls = '';
     if (prev && sum.avg != null) {
       var p = examSummary(prev).avg;
-      var diff = Math.round((sum.avg - p) * 10) / 10;
-      diffEl.textContent = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '– ') + Math.abs(diff);
-      diffEl.className = diff > 0 ? 'up' : diff < 0 ? 'down' : '';
-    } else {
-      diffEl.textContent = '–';
-      diffEl.className = '';
+      if (p != null) {
+        var diff = Math.round((sum.avg - p) * 10) / 10;
+        diffTxt = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '– ') + Math.abs(diff);
+        diffCls = diff > 0 ? 'up' : diff < 0 ? 'down' : '';
+      }
     }
-
-    $('score-bars').innerHTML = scoreBarsHtml(exam);
-    $('score-empty').hidden = hasAnyScore(exam);
-
-    var wrap = $('score-inputs');
-    wrap.innerHTML = '';
-    exam.subjects.forEach(function (s) {
-      var item = document.createElement('div');
-      item.className = 'score-item';
-      item.innerHTML =
-        '<div class="score-item-head">' +
-          '<input class="name-input" data-sub="' + esc(s.id) + '" data-field="name" value="' + esc(s.name) + '" placeholder="과목 이름" />' +
-          '<button class="del-btn" type="button" data-action="del-subject" data-sub="' + esc(s.id) + '" aria-label="과목 삭제">×</button>' +
+    return '<section class="card score-card" data-exam-card="' + esc(exam.id) + '">' +
+      '<header class="card-head">' +
+        '<div>' +
+          '<h2 class="card-title">' + esc(exam.name) + '</h2>' +
+          '<p class="card-sub">' + esc(examDateText(exam)) + esc(examKindText(exam)) + '</p>' +
         '</div>' +
-        '<div class="score-fields">' +
-          '<label><span>내 점수</span><input class="input score" data-sub="' + esc(s.id) + '" data-field="score" value="' + esc(s.score) + '" inputmode="numeric" maxlength="5" placeholder="–" /></label>' +
-          '<label><span>과목평균</span><input class="input score" data-sub="' + esc(s.id) + '" data-field="avg" value="' + esc(s.avg) + '" inputmode="decimal" maxlength="5" placeholder="–" /></label>' +
-          '<label><span>등급</span><input class="input score" data-sub="' + esc(s.id) + '" data-field="grade" value="' + esc(s.grade) + '" inputmode="numeric" maxlength="2" placeholder="–" /></label>' +
-          '<label><span>석차</span><input class="input score" data-sub="' + esc(s.id) + '" data-field="rank" value="' + esc(s.rank) + '" inputmode="numeric" maxlength="5" placeholder="–" /></label>' +
-        '</div>';
-      wrap.appendChild(item);
-    });
+        '<button class="ghost-btn danger" type="button" data-action="delete-exam" data-exam="' + esc(exam.id) + '">이 시험 삭제</button>' +
+      '</header>' +
+      '<div class="stat-row">' +
+        '<div class="stat"><span>총점</span><strong>' + (sum.count ? sum.total : '–') + '</strong></div>' +
+        '<div class="stat"><span>평균</span><strong>' + (sum.avg != null ? (Math.round(sum.avg * 10) / 10) : '–') + '</strong></div>' +
+        '<div class="stat"><span>이전 대비</span><strong class="' + diffCls + '">' + diffTxt + '</strong></div>' +
+      '</div>' +
+      '<div class="bars">' + scoreBarsHtml(exam) + '</div>' +
+      '<p class="empty"' + (hasAnyScore(exam) ? ' hidden' : '') + '>아직 점수가 없어요.</p>' +
+      '</section>';
+  }
+
+  function renderExamCards() {
+    var box = $('score-summaries');
+    if (!box) return;
+    var exams = sortedExams();
+    box.innerHTML = exams.length
+      ? exams.map(examCardHtml).join('')
+      : '<section class="card"><p class="empty">시험을 추가해 주세요.</p></section>';
   }
 
   function hasAnyScore(exam) {
@@ -846,12 +849,6 @@
       '</div>';
     });
     return html;
-  }
-
-  function findSubject(id) {
-    var exam = selectedExam();
-    if (!exam) return null;
-    return exam.subjects.filter(function (s) { return s.id === id; })[0] || null;
   }
 
   /* =========================================================
@@ -1052,12 +1049,6 @@
         break;
       }
 
-      case 'select-exam':
-        state().selectedExamId = el.getAttribute('data-exam');
-        S.save();
-        renderScores();
-        break;
-
       case 'new-exam': {
         var form = $('new-exam-form');
         form.hidden = false;
@@ -1072,39 +1063,15 @@
         break;
 
       case 'delete-exam': {
-        var exam = selectedExam();
+        var delId = el.getAttribute('data-exam') || state().selectedExamId;
+        var exam = state().exams.filter(function (e) { return e.id === delId; })[0];
         if (!exam) break;
         if (state().exams.length <= 1) { toast('시험은 하나 이상 있어야 해요'); break; }
         if (!window.confirm('"' + exam.name + '" 시험과 점수를 지울까요? 되돌릴 수 없어요.')) break;
         state().exams = state().exams.filter(function (e) { return e.id !== exam.id; });
-        state().selectedExamId = state().exams[0].id;
+        if (state().selectedExamId === exam.id) state().selectedExamId = state().exams[0].id;
         S.save();
         toast('시험을 지웠어요');
-        break;
-      }
-
-      case 'add-subject': {
-        var ex = selectedExam();
-        if (!ex) break;
-        ex.subjects.push({ id: S.uid('sub'), name: '', score: '', avg: '', grade: '', rank: '' });
-        S.save();
-        renderScores();
-        var inputs = document.querySelectorAll('#score-inputs .name-input');
-        if (inputs.length) inputs[inputs.length - 1].focus();
-        break;
-      }
-
-      case 'del-subject': {
-        var ex2 = selectedExam();
-        var sid = el.getAttribute('data-sub');
-        if (!ex2) break;
-        var target = findSubject(sid);
-        if (target && target.score !== '' && target.name) {
-          if (!window.confirm('"' + (target.name || '이 과목') + '" 점수를 지울까요?')) break;
-        }
-        ex2.subjects = ex2.subjects.filter(function (s) { return s.id !== sid; });
-        S.save();
-        renderScores();
         break;
       }
 
@@ -1219,49 +1186,29 @@
       var inputs = state().evalInputs || (state().evalInputs = {});
       inputs[evalName] = inputs[evalName] || {};
       inputs[evalName][fieldName] = cleanedEval;
+      if (fieldName === 'final') syncFinalExamScore(evalName, cleanedEval);
       S.save();
       refreshEvalResults();
+      if (fieldName === 'final') {
+        renderGoal();          /* 기말 반영 확정 과목도 바로 갱신 */
+        renderExamCards();     /* 기말고사 요약·막대그래프도 바로 갱신 */
+      }
       return;
     }
-
-    var subId = input.getAttribute('data-sub');
-    var field = input.getAttribute('data-field');
-    if (!subId || !field) return;
-    var sub = findSubject(subId);
-    if (!sub) return;
-    if (field === 'score' || field === 'avg' || field === 'grade' || field === 'rank') {
-      var cleaned = input.value.replace(/[^0-9.]/g, '');
-      if (cleaned !== input.value) input.value = cleaned;
-      sub[field] = cleaned;
-    } else {
-      sub[field] = input.value.slice(0, 20);
-    }
-    S.save();
-    renderScoreSummaryNumbersOnly();
   });
 
-  /** 입력 중에는 입력칸을 다시 그리지 않고 위쪽 숫자·그래프만 갱신 */
-  function renderScoreSummaryNumbersOnly() {
-    var exam = selectedExam();
-    if (!exam) return;
-    var sum = examSummary(exam);
-    $('stat-total').textContent = sum.count ? sum.total : '–';
-    $('stat-avg').textContent = sum.avg != null ? (Math.round(sum.avg * 10) / 10) : '–';
-
-    var prev = previousExam(exam);
-    var diffEl = $('stat-diff');
-    if (prev && sum.avg != null) {
-      var p = examSummary(prev).avg;
-      var diff = Math.round((sum.avg - p) * 10) / 10;
-      diffEl.textContent = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '– ') + Math.abs(diff);
-      diffEl.className = diff > 0 ? 'up' : diff < 0 ? 'down' : '';
-    } else {
-      diffEl.textContent = '–';
-      diffEl.className = '';
+  /** 기말 점수 입력을 '기말고사' 시험 기록에도 같이 넣어 요약·막대그래프에 바로 보이게 */
+  function syncFinalExamScore(name, value) {
+    var exams = state().exams || [];
+    var finalExam = exams.filter(function (e) { return e.type === 'final' || e.id === 'exam-2026-2-final'; })[0];
+    if (!finalExam) return;
+    finalExam.subjects = finalExam.subjects || [];
+    var target = finalExam.subjects.filter(function (s) { return s.name === name; })[0];
+    if (!target) {
+      finalExam.subjects.push({ id: S.uid('sub'), name: name, score: value, avg: '', grade: '', rank: '' });
+      return;
     }
-
-    $('score-bars').innerHTML = scoreBarsHtml(exam);
-    $('score-empty').hidden = hasAnyScore(exam);
+    target.score = value;
   }
 
   /* 새 시험 */
@@ -1350,6 +1297,9 @@
   /* 저장이 바뀌면 지금 화면 다시 */
   window.NaneunApp = {
     onStoreChange: function () {
+      /* 기말·수행 점수를 입력하는 동안에는 화면을 다시 그리지 않아 커서가 유지됩니다 */
+      var active = document.activeElement;
+      if (active && active.getAttribute && active.getAttribute('data-eval')) return;
       if (activeTab === 'today') renderToday();
       else if (activeTab === 'schedule') renderSchedule();
       else if (activeTab === 'exam') renderExam();
