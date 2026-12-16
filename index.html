@@ -235,16 +235,18 @@
         <p class="eval-note">최종 합산 90점 이상 A · 80점 이상 B 기준 (학교 최종 반올림 처리에 따라 경계 점수는 달라질 수 있어요)</p>
         <h3 class="eval-calc-title">수행 100% 확정 과목</h3>
         <div class="goal-done" id="goal-done"></div>
+        <h3 class="eval-calc-title">기말 반영 확정 과목</h3>
+        <div class="goal-done" id="goal-final-done"></div>
       </section>
 
       <section class="card">
         <header class="card-head">
           <div>
             <h2 class="card-title">성적 기록</h2>
-            <p class="card-sub">내 점수와 과목평균을 함께 적어요</p>
+            <p class="card-sub">중간·기말 시험 요약을 한 화면에 모았어요</p>
           </div>
+          <span class="pill" id="exam-count">–</span>
         </header>
-        <div class="chip-row" id="exam-chips"></div>
         <form class="new-exam" id="new-exam-form" hidden>
           <input class="input" id="new-exam-name" type="text" placeholder="예: 2026 2학기 기말" autocomplete="off" />
           <input class="input" id="new-exam-date" type="date" />
@@ -256,33 +258,7 @@
         <button class="ghost-btn wide" type="button" data-action="new-exam" id="btn-new-exam">+ 새 시험 추가</button>
       </section>
 
-      <section class="card" id="score-summary">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title" id="score-exam-name">–</h2>
-            <p class="card-sub" id="score-exam-date">–</p>
-          </div>
-          <button class="ghost-btn danger" type="button" data-action="delete-exam">이 시험 삭제</button>
-        </header>
-        <div class="stat-row">
-          <div class="stat"><span>총점</span><strong id="stat-total">–</strong></div>
-          <div class="stat"><span>평균</span><strong id="stat-avg">–</strong></div>
-          <div class="stat"><span>이전 대비</span><strong id="stat-diff">–</strong></div>
-        </div>
-        <div class="bars" id="score-bars"></div>
-        <p class="empty" id="score-empty">아직 점수가 없어요. 아래에서 과목별 점수를 넣어 주세요.</p>
-      </section>
-
-      <section class="card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">과목별 입력</h2>
-            <p class="card-sub">점수를 넣으면 위 그래프에 바로 보여요</p>
-          </div>
-          <button class="ghost-btn" type="button" data-action="add-subject">+ 과목</button>
-        </header>
-        <div class="score-input-list" id="score-inputs"></div>
-      </section>
+      <div id="score-summaries"></div>
 
       <section class="card">
         <header class="card-head">
@@ -383,7 +359,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">앱 정보</h2>
-            <p class="card-sub">나은찡 대시보드 v1.4.2</p>
+            <p class="card-sub">나은찡 대시보드 v1.4.3</p>
           </div>
         </header>
         <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>
