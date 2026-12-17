@@ -1231,13 +1231,13 @@
       refreshEvalResults();
       if (fieldName === 'final') {
         renderGoal();          /* 기말 반영 확정 과목도 바로 갱신 */
-        renderExamCards();     /* 기말고사 요약·막대그래프도 바로 갱신 */
+        renderExamCards();     /* 기말고사 요약·과목 점수 타일도 바로 갱신 */
       }
       return;
     }
   });
 
-  /** 기말 점수 입력을 '기말고사' 시험 기록에도 같이 넣어 요약·막대그래프에 바로 보이게 */
+  /** 기말 점수 입력을 '기말고사' 시험 기록에도 같이 넣어 요약·과목 점수 타일에 바로 보이게 */
   function syncFinalExamScore(name, value) {
     var exams = state().exams || [];
     var finalExam = exams.filter(function (e) { return e.type === 'final' || e.id === 'exam-2026-2-final'; })[0];
