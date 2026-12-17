@@ -614,7 +614,7 @@ html.is-locked .lock { display: flex; }
 .new-exam-actions { display: flex; gap: 8px; }
 .new-exam-actions .primary-btn { flex: 1; }
 
-.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.stat-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .stat {
   padding: 11px 10px;
   border-radius: var(--r-md);
@@ -623,8 +623,6 @@ html.is-locked .lock { display: flex; }
 }
 .stat span { display: block; font-size: 10.5px; color: var(--muted); }
 .stat strong { display: block; margin-top: 3px; font-family: var(--font-display); font-size: 18px; letter-spacing: -0.3px; }
-.stat strong.up { color: var(--mint); }
-.stat strong.down { color: var(--danger); }
 
 /* 성적 기록 — 시험마다 요약 카드를 모두 보여 줍니다 (넓은 화면에서는 나란히) */
 #score-summaries { display: block; }

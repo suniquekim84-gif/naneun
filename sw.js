@@ -2,7 +2,7 @@
    홈 화면에 추가한 뒤 인터넷이 잠깐 끊겨도 열리도록 정적 파일만 저장합니다.
    앱 화면(HTML·JS·CSS·JSON)은 network-first — 새 버전을 올리면 기기에서 바로 반영되고,
    인터넷이 없을 때만 저장해 둔 사본을 씁니다. 폰트·아이콘은 cache-first 로 빠르게 씁니다. */
-var CACHE = 'naneun-v15';
+var CACHE = 'naneun-v16';
 
 var ASSETS = [
   './',
