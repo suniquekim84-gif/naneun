@@ -718,7 +718,7 @@
     return level ? 'ABCDE'.charAt(5 - level) : '';
   }
 
-  /** 타일 아래 한 줄 — 실제 반영 점수 (중 74 · 기 95 · 수 98, 비율이 있는 항목만) */
+  /** 타일 아래 한 줄 — 실제 반영 점수 (중·기·수, 비율이 있는 항목만) */
   function evalPartsText(row) {
     var inputs = (state().evalInputs || {})[row.name] || {};
     function num(v) { return v == null ? '–' : fmtScore(v); }
@@ -823,7 +823,7 @@
     return 1;
   }
 
-  /** 소수 셋째 자리까지 (넷째 자리에서 반올림) — 12 → '12', 11.525 → '11.525' */
+  /** 소수 셋째 자리까지 (넷째 자리에서 반올림, 뒤에 붙는 0은 뺍니다) */
   function fmtHs(n) {
     if (n == null || !isFinite(n)) return '–';
     return String(Math.round(n * 1000) / 1000);
