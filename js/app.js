@@ -10,7 +10,7 @@
 
   var DAY_KOR = ['일', '월', '화', '수', '목', '금', '토'];
   var activeTab = 'today';
-  var evalOpen = true;    /* 평가계획·환산 점수는 처음부터 펼쳐서 보여 줍니다 */
+  var evalEditOpen = false;   /* 점수 수정 입력칸은 필요할 때만 엽니다 */
   var ttDay = null;
   var ttWeekOpen = false;
   var toastTimer = null;
@@ -589,6 +589,7 @@
     renderGoal();
     renderEval();
     renderExamCards();
+    renderHighSchool();
   }
 
   /* ---------- 평가계획 · 환산 점수 ---------- */
@@ -639,38 +640,39 @@
   function renderGoal() {
     var plan = state().evalPlan || [];
 
-    /* 수행만으로 성취도가 확정된 과목(기말 0%)과, 기말 점수까지 반영해 확정된 과목을 따로 모읍니다. */
-    var perfFixed = [];     /* 수행 100% 확정 과목 */
-    var finalFixed = [];    /* 기말 반영 확정 과목 */
-    var finalRows = [];     /* 기말 점수를 기다리는 과목 */
+    /* 과목마다 지금까지의 환산 점수로 성취도를 정하고, 기말 점수가 없어 아직 못 정한 과목은 따로 모읍니다. */
+    var aCount = 0, bCount = 0, otherCount = 0;
+    var finalRows = [];     /* 아직 성취도를 정하지 못한 과목 */
     plan.forEach(function (row) {
-      if (row.final > 0) {
-        var res = evalResult(row);
-        if (res.score == null) { finalRows.push(row); return; }
-        var doneGrade = res.score >= row.aCut ? 'A' : (res.score >= bCutOf(row) ? 'B' : 'C');
-        finalFixed.push({ name: row.name, score: res.score, grade: doneGrade, withFinal: true });
-        return;
-      }
-      var perf = perfScoreFor(row.name);
-      if (perf == null) return;
-      var grade = perf >= row.aCut ? 'A' : (perf >= bCutOf(row) ? 'B' : 'C');
-      perfFixed.push({ name: row.name, score: perf, grade: grade, withFinal: false });
+      var res = evalResult(row);
+      if (res.score == null) { finalRows.push(row); return; }
+      var level = hsLevel(res.score, row.aCut);
+      if (level >= 5) aCount++;
+      else if (level === 4) bCount++;
+      else otherCount++;
     });
-    var fixed = perfFixed.concat(finalFixed);
-    var aCount = fixed.filter(function (f) { return f.grade === 'A'; }).length;
-    var bCount = fixed.filter(function (f) { return f.grade === 'B'; }).length;
 
     var sumBox = $('goal-sum');
     if (sumBox) {
       sumBox.innerHTML = [
         { cls: 'is-a', label: '확정 A', n: aCount },
         { cls: 'is-b', label: '확정 B', n: bCount },
-        { cls: 'is-left', label: '기말 남음', n: finalRows.length }
+        { cls: 'is-left', label: '미확정', n: finalRows.length }
       ].map(function (b) {
         return '<div class="goal-box ' + b.cls + '"><span>' + b.label + '</span>' +
           '<strong>' + b.n + '<em>과목</em></strong></div>';
       }).join('');
     }
+
+    var note = $('goal-note');
+    if (note) {
+      note.hidden = !otherCount;
+      note.textContent = otherCount ? ('C·D 성취도 ' + otherCount + '과목이 있어요') : '';
+    }
+
+    /* 기말 점수를 기다리는 과목이 있을 때만 목표 점수 표를 보여 줍니다. */
+    var wrap = $('goal-table-wrap');
+    if (wrap) wrap.hidden = !finalRows.length;
 
     var body = $('goal-body');
     if (body) {
@@ -687,28 +689,6 @@
           '<td class="goal-hit">' + (known ? finalTargetText(neededFinalTarget(row.aCut, base, row.final)) : '–') + '</td>' +
           '<td>' + (known ? finalTargetText(neededFinalTarget(bCutOf(row), base, row.final)) : '–') + '</td></tr>';
       }).join('');
-    }
-
-    function chipHtml(list) {
-      return list.map(function (f) {
-        return '<span class="goal-chip grade-' + f.grade.toLowerCase() + '"' +
-          (f.withFinal ? ' title="기말 점수까지 반영한 환산 점수"' : '') + '>' +
-          '<b>' + esc(f.name) + '</b>' + fmtScore(f.score) + '점<em>' + f.grade + '</em></span>';
-      }).join('');
-    }
-
-    var doneBox = $('goal-done');
-    if (doneBox) {
-      doneBox.innerHTML = perfFixed.length
-        ? chipHtml(perfFixed)
-        : '<p class="hint">수행 점수를 넣으면 확정 성취도가 보여요.</p>';
-    }
-
-    var finalBox = $('goal-final-done');
-    if (finalBox) {
-      finalBox.innerHTML = finalFixed.length
-        ? chipHtml(finalFixed)
-        : '<p class="hint">기말 점수까지 들어오면 여기에 보여요.</p>';
     }
   }
 
@@ -733,10 +713,43 @@
     return '환산 ' + res.score + '점 · A까지 ' + (Math.round((res.aCut - res.score) * 10) / 10) + '점';
   }
 
-  function renderEval() {
-    $('eval-toggle').textContent = evalOpen ? '접기' : '열기';
-    $('eval-body').hidden = !evalOpen;
+  /** 5 → 'A', 4 → 'B' … 성취도 글자 */
+  function gradeLetter(level) {
+    return level ? 'ABCDE'.charAt(5 - level) : '';
+  }
 
+  /** 타일 아래 한 줄 — 실제 반영 점수 (중 74 · 기 95 · 수 98, 비율이 있는 항목만) */
+  function evalPartsText(row) {
+    var inputs = (state().evalInputs || {})[row.name] || {};
+    function num(v) { return v == null ? '–' : fmtScore(v); }
+    var bits = [];
+    if (row.mid > 0) bits.push('중 ' + num(midScoreFor(row.name)));
+    if (row.final > 0) bits.push('기 ' + num(numericScore(inputs.final)));
+    if (row.perf > 0) bits.push('수 ' + num(numericScore(inputs.perf)));
+    return bits.join(' · ');
+  }
+
+  var GRADE_CLASS = { A: 'g-a', B: 'g-b', C: 'g-c', D: 'g-d', E: 'g-e' };
+
+  /** 과목별 환산 점수·성취도를 시험 점수표와 같은 작은 네모 박스(3열)로 */
+  function renderEvalTiles() {
+    var box = $('eval-tiles');
+    if (!box) return;
+    box.innerHTML = (state().evalPlan || []).map(function (row) {
+      var res = evalResult(row);
+      var level = res.score == null ? null : hsLevel(res.score, row.aCut);
+      var grade = gradeLetter(level);
+      return '<div class="score-tile eval-tile' + (res.score == null ? ' is-empty' : '') + '">' +
+        '<span class="et-top"><span class="st-name">' + esc(row.name) + '</span>' +
+          (grade ? '<em class="et-grade ' + (GRADE_CLASS[grade] || '') + '">' + grade + '</em>' : '') +
+        '</span>' +
+        '<strong class="st-score">' + (res.score == null ? '–' : fmtScore(res.score) + '<i>점</i>') + '</strong>' +
+        '<span class="et-sub">' + evalPartsText(row) + '</span>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderEval() {
     var plan = state().evalPlan || [];
     $('eval-plan-body').innerHTML = plan.map(function (r) {
       return '<tr><td>' + esc(r.name) + '</td>' +
@@ -746,7 +759,13 @@
         '<td>' + r.aCut + '점</td></tr>';
     }).join('');
 
-    if (!evalOpen) return;
+    renderEvalTiles();
+
+    var toggle = $('eval-edit-toggle');
+    if (toggle) toggle.textContent = evalEditOpen ? '점수 수정 닫기' : '점수 수정';
+    var editBox = $('eval-edit');
+    if (editBox) editBox.hidden = !evalEditOpen;
+    if (!evalEditOpen) return;
 
     var inputs = state().evalInputs || {};
     var box = $('eval-calc');
@@ -754,7 +773,7 @@
     plan.forEach(function (row) {
       var val = inputs[row.name] || {};
       var res = evalResult(row);
-      var done = res.score != null && res.score >= res.aCut;
+      var done = res.score != null && res.score >= row.aCut;
       var fields = '';
       if (row.final > 0) {
         fields += '<label><span>기말 (' + row.final + '%)</span><input class="input score" data-eval="' + esc(row.name) + '" data-field="final" value="' + esc(val.final || '') + '" inputmode="decimal" maxlength="5" placeholder="–" /></label>';
@@ -779,6 +798,128 @@
       node.textContent = evalResultText(row, res);
       node.className = 'eval-result ' + (res.score == null ? 'is-empty' : res.score >= res.aCut ? 'is-ok' : 'is-near');
     });
+    renderEvalTiles();    /* 과목 타일도 바로 다시 계산 */
+    renderGoal();         /* 확정 A/B·미확정도 바로 갱신 */
+    renderHighSchool();   /* 고입 반영 점수도 바로 다시 계산 */
+  }
+
+  /* ---------- 2029학년도 고입 반영 · 중1 2학기 내신 환산 ----------
+     경기도교육청 2029학년도 고입 내신성적 반영지침(예고안) 기준.
+     일반교과(국어·사회·도덕·수학·과학·기술·가정·정보·영어)만 세고, 체육·음악·미술은
+     체육·예술 교과라 이 계산에서 빠집니다. 점수는 모두 저장된 값에서 계산합니다.
+       환산점수 = 4 + (성취도 합 ÷ 과목수) × 0.8 + (원점수 합 ÷ 과목수) × 0.04
+     소수 넷째 자리에서 반올림해 소수 셋째 자리까지 보여 줍니다. */
+  var HS_SKIP = ['체육', '음악', '미술'];   /* 체육·예술 교과 */
+  var HS_TERM_MAX = 12;                     /* 중1 2학기 몫 = 일반교과 120점의 6% = 12점 */
+
+  /** 환산 점수 → 성취도 점수 (A 5 · B 4 · C 3 · D 2 · E 1) */
+  function hsLevel(score, aCut) {
+    if (score == null) return null;
+    var bCut = aCut >= 90 ? 80 : 60;
+    if (score >= aCut) return 5;
+    if (score >= bCut) return 4;
+    if (score >= bCut - 10) return 3;
+    if (score >= bCut - 20) return 2;
+    return 1;
+  }
+
+  /** 소수 셋째 자리까지 (넷째 자리에서 반올림) — 12 → '12', 11.525 → '11.525' */
+  function fmtHs(n) {
+    if (n == null || !isFinite(n)) return '–';
+    return String(Math.round(n * 1000) / 1000);
+  }
+
+  /** 고입 반영 계산 — 일반교과 8과목의 환산 점수·성취도에서 지금 점수를 냅니다. */
+  function hsCalc() {
+    var plan = state().evalPlan || [];
+    var rows = plan.filter(function (r) { return HS_SKIP.indexOf(r.name) < 0; });
+    var counted = [];
+    var pending = [];
+    rows.forEach(function (row) {
+      var res = evalResult(row);
+      if (res.score == null) { pending.push(row.name); return; }
+      counted.push({ name: row.name, score: res.score, level: hsLevel(res.score, row.aCut), aCut: row.aCut });
+    });
+
+    function formula(list) {
+      var n = list.length;
+      var lvSum = list.reduce(function (a, c) { return a + c.level; }, 0);
+      var scoreSum = list.reduce(function (a, c) { return a + c.score; }, 0);
+      return {
+        total: 4 + (lvSum / n) * 0.8 + (scoreSum / n) * 0.04,
+        lvSum: lvSum,
+        scoreAvg: scoreSum / n,
+        aCount: list.filter(function (c) { return c.level >= 5; }).length,
+        bCount: list.filter(function (c) { return c.level === 4; }).length
+      };
+    }
+
+    var out = {
+      total: HS_TERM_MAX, counted: counted, pending: pending,
+      subjectTotal: rows.length, lvSum: null, scoreAvg: null, aCount: null, bCount: null, edge: null
+    };
+    if (!counted.length) return out;
+
+    var now = formula(counted);
+    out.total = now.total;
+    out.lvSum = now.lvSum;
+    out.scoreAvg = now.scoreAvg;
+    out.aCount = now.aCount;
+    out.bCount = now.bCount;
+
+    /* 경계 과목: A 기준에 0.5점 안쪽으로 못 미친 과목. 학교에서 올림 처리하면
+       성취도가 한 단계 올라가 점수가 조금 달라집니다. */
+    var edgeList = counted.filter(function (c) { return c.score < c.aCut && c.aCut - c.score <= 0.5; });
+    if (edgeList.length) {
+      var bumped = counted.map(function (c) {
+        return edgeList.indexOf(c) >= 0 ? { name: c.name, score: c.score, level: c.level + 1, aCut: c.aCut } : c;
+      });
+      out.edge = {
+        names: edgeList.map(function (c) { return c.name; }),
+        score: edgeList[0].score,
+        cut: edgeList[0].aCut,
+        total: formula(bumped).total
+      };
+    }
+    return out;
+  }
+
+  /** `2029학년도 고입 반영` 카드의 지금 점수 표시를 다시 그립니다. */
+  function renderHighSchool() {
+    var calc = hsCalc();
+    var pill = $('hs-now-pill');
+    var text = $('hs-now-text');
+    var note = $('hs-note');
+    var rowVal = $('hs-row-mid1');
+    var hasScore = calc.counted.length > 0;
+    var full = hasScore && !calc.pending.length;
+
+    var nowText = hasScore ? fmtHs(calc.total) + '점 / ' + HS_TERM_MAX + '점' : fmtHs(HS_TERM_MAX) + '점';
+
+    if (pill) pill.textContent = hasScore ? fmtHs(calc.total) + ' / ' + HS_TERM_MAX + '점' : '지금 ' + HS_TERM_MAX + '점';
+    if (text) text.textContent = nowText;
+    if (rowVal) rowVal.innerHTML = hasScore
+      ? fmtHs(calc.total) + '<em> / ' + HS_TERM_MAX + '점</em>'
+      : fmtHs(HS_TERM_MAX) + '점';
+
+    if (!note) return;
+    if (!hasScore) {
+      note.innerHTML = '점수가 들어오면 일반교과 기준으로 바로 계산해요.';
+      return;
+    }
+
+    var lines = [];
+    lines.push('고입 일반교과 ' + calc.counted.length + '과목 평균 <strong>' + fmtScore(calc.scoreAvg) + '점</strong>' +
+      ' · 성취도 A ' + calc.aCount + ' · B ' + calc.bCount);
+    if (!full) {
+      lines.push(calc.subjectTotal + '과목 중 ' + calc.counted.length + '과목만 입력돼서 잠정 점수예요 (' +
+        calc.pending.join('·') + ' 미입력)');
+    }
+    if (calc.edge) {
+      lines.push(calc.edge.names.join('·') + ' ' + fmtScore(calc.edge.score) + '점처럼 A 기준(' + calc.edge.cut +
+        ')에 걸친 과목이 올림 처리되면 <strong>' + fmtHs(calc.edge.total) + '점</strong>이 돼요');
+    }
+    note.innerHTML = lines.join('<br>');
   }
 
   /* ---------- 성적 기록 · 시험마다 요약 카드(중간·기말 모두 한 화면에) ---------- */
@@ -1103,8 +1244,8 @@
         renderTimetable();
         break;
 
-      case 'toggle-eval':
-        evalOpen = !evalOpen;
+      case 'toggle-eval-edit':
+        evalEditOpen = !evalEditOpen;
         renderEval();
         break;
 
@@ -1207,10 +1348,9 @@
       inputs[evalName][fieldName] = cleanedEval;
       if (fieldName === 'final') syncFinalExamScore(evalName, cleanedEval);
       S.save();
-      refreshEvalResults();
+      refreshEvalResults();   /* 과목 타일·확정 A/B·고입 반영 점수까지 바로 갱신 */
       if (fieldName === 'final') {
-        renderGoal();          /* 기말 반영 확정 과목도 바로 갱신 */
-        renderExamCards();     /* 기말고사 요약·과목 점수 타일도 바로 갱신 */
+        renderExamCards();    /* 기말고사 요약·과목 점수 타일도 바로 갱신 */
       }
       return;
     }
