@@ -864,7 +864,7 @@
     });
   }
 
-  /** 내 점수와 과목평균을 나란히 보여 주는 막대 */
+  /** 과목 점수를 달력 칸처럼 작은 네모 박스로 한눈에 — 과목명 · 점수 · (평균이 있으면) 평균과 차이 */
   function scoreBarsHtml(exam) {
     var html = '';
     exam.subjects.forEach(function (s) {
@@ -872,19 +872,19 @@
       var avg = numericScore(s.avg);
       if (mine == null && avg == null) return;
       var diff = (mine != null && avg != null) ? Math.round((mine - avg) * 10) / 10 : null;
-      var diffTxt = diff == null ? '' : diff > 0 ? '평균 +' + diff : diff < 0 ? '평균 ' + diff : '평균과 같음';
-      var diffCls = diff == null ? '' : diff > 0 ? 'up' : diff < 0 ? 'down' : '';
+      var diffTxt = diff == null ? '' : diff > 0 ? '+' + diff : diff < 0 ? String(diff) : '±0';
+      var diffCls = diff == null ? '' : diff > 0 ? 'up' : diff < 0 ? 'down' : 'same';
       var extra = [];
       if (s.grade !== '' && s.grade != null) extra.push('등급 ' + esc(s.grade));
       if (s.rank !== '' && s.rank != null) extra.push('석차 ' + esc(s.rank));
-      html += '<div class="sbg">' +
-        '<div class="sbg-head"><span class="sbg-name">' + esc(s.name) + '</span>' +
-          (diffTxt ? '<span class="sbg-diff ' + diffCls + '">' + diffTxt + '</span>' : '') + '</div>' +
-        '<div class="sbg-rows">' +
-          '<div class="sbg-row"><span class="sbg-label">나</span><div class="sbg-track"><i class="mine" style="width:' + (mine == null ? 0 : Math.max(0, Math.min(100, mine))) + '%"></i></div><b>' + (mine == null ? '–' : mine) + '</b></div>' +
-          '<div class="sbg-row is-avg"><span class="sbg-label">평균</span><div class="sbg-track"><i class="avg" style="width:' + (avg == null ? 0 : Math.max(0, Math.min(100, avg))) + '%"></i></div><b>' + (avg == null ? '–' : avg) + '</b></div>' +
-        '</div>' +
-        (extra.length ? '<p class="sbg-extra">' + extra.join(' · ') + '</p>' : '') +
+      html += '<div class="score-tile' + (mine == null ? ' is-empty' : '') + '">' +
+        '<span class="st-name">' + esc(s.name) + '</span>' +
+        '<strong class="st-score">' + (mine == null ? '–' : mine + '<i>점</i>') + '</strong>' +
+        (avg == null ? '' :
+          '<span class="st-avg">평균 ' + avg +
+            (diffTxt ? '<b class="' + diffCls + '">' + diffTxt + '</b>' : '') +
+          '</span>') +
+        (extra.length ? '<span class="st-extra">' + extra.join(' · ') + '</span>' : '') +
       '</div>';
     });
     return html;
