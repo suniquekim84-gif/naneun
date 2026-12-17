@@ -202,25 +202,44 @@
     <!-- ================= PAGE · 성적 ================= -->
     <section class="page" id="page-scores" data-page="scores" hidden>
 
-      <section class="card" id="goal-card">
+      <section class="card" id="eval-card">
         <header class="card-head">
           <div>
-            <h2 class="card-title">기말 목표 · 확정 성취도</h2>
-            <p class="card-sub">수행 반영까지 넣고 계산한 기말 목표 점수예요</p>
+            <h2 class="card-title">평가계획 · 확정 성취도</h2>
+            <p class="card-sub">2학기 반영 비율과 지금 확정된 성취도예요</p>
           </div>
         </header>
         <div class="goal-sum" id="goal-sum"></div>
+        <p class="eval-note" id="goal-note" hidden></p>
+
+        <h3 class="eval-calc-title">반영 비율</h3>
         <div class="eval-table-wrap">
-          <table class="eval-table goal-table">
-            <thead><tr><th>과목</th><th>중간</th><th>수행 반영</th><th>A 목표</th><th>B 목표</th></tr></thead>
-            <tbody id="goal-body"></tbody>
+          <table class="eval-table">
+            <thead><tr><th>과목</th><th>중간</th><th>기말</th><th>수행</th><th>A 기준</th></tr></thead>
+            <tbody id="eval-plan-body"></tbody>
           </table>
         </div>
-        <p class="eval-note">최종 합산 90점 이상 A · 80점 이상 B 기준 (학교 최종 반올림 처리에 따라 경계 점수는 달라질 수 있어요)</p>
-        <h3 class="eval-calc-title">수행 100% 확정 과목</h3>
-        <div class="goal-done" id="goal-done"></div>
-        <h3 class="eval-calc-title">기말 반영 확정 과목</h3>
-        <div class="goal-done" id="goal-final-done"></div>
+
+        <h3 class="eval-calc-title">과목별 환산 점수 · 성취도</h3>
+        <div class="bars eval-tiles" id="eval-tiles"></div>
+        <p class="eval-note">중간·기말·수행 비율로 100점 만점 환산했어요 (A 90점 · B 80점, 체육·예술은 A 80점 · B 60점 · 학교 반올림 처리에 따라 경계 점수는 달라질 수 있어요)</p>
+
+        <div id="goal-table-wrap" hidden>
+          <h3 class="eval-calc-title">기말 목표 점수</h3>
+          <div class="eval-table-wrap">
+            <table class="eval-table goal-table">
+              <thead><tr><th>과목</th><th>중간</th><th>수행 반영</th><th>A 목표</th><th>B 목표</th></tr></thead>
+              <tbody id="goal-body"></tbody>
+            </table>
+          </div>
+          <p class="eval-note">기말 점수가 아직 없는 과목만 보여 줘요</p>
+        </div>
+
+        <button class="ghost-btn wide eval-edit-btn" type="button" data-action="toggle-eval-edit" id="eval-edit-toggle">점수 수정</button>
+        <div class="eval-edit" id="eval-edit" hidden>
+          <p class="eval-note">중간 점수는 위 성적 기록의 중간고사 점수를 그대로 써요.</p>
+          <div class="eval-calc" id="eval-calc"></div>
+        </div>
       </section>
 
       <section class="card">
@@ -244,27 +263,6 @@
 
       <div id="score-summaries"></div>
 
-      <section class="card">
-        <header class="card-head">
-          <div>
-            <h2 class="card-title">평가계획 · 환산 점수</h2>
-            <p class="card-sub">2학기 반영 비율로 100점 만점 환산</p>
-          </div>
-          <button class="ghost-btn" type="button" data-action="toggle-eval" id="eval-toggle">열기</button>
-        </header>
-        <div class="eval-body" id="eval-body" hidden>
-          <p class="eval-note">중간 점수는 위 성적 기록의 중간고사 점수를 그대로 써요.</p>
-          <div class="eval-table-wrap">
-            <table class="eval-table">
-              <thead><tr><th>과목</th><th>중간</th><th>기말</th><th>수행</th><th>A 기준</th></tr></thead>
-              <tbody id="eval-plan-body"></tbody>
-            </table>
-          </div>
-          <h3 class="eval-calc-title">기말·수행 점수 넣어 보기</h3>
-          <div class="eval-calc" id="eval-calc"></div>
-        </div>
-      </section>
-
       <section class="card hs-card">
         <header class="card-head">
           <div>
@@ -273,7 +271,8 @@
           </div>
           <span class="pill" id="hs-now-pill">지금 12점</span>
         </header>
-        <p class="hs-now">지금은 <strong>중1 2학기 = 12점</strong>이에요. 여기서 시작!</p>
+        <p class="hs-now">지금 중1 2학기는 <strong id="hs-now-text">12점</strong>이에요.</p>
+        <p class="hs-note" id="hs-note">점수가 들어오면 일반교과 기준으로 바로 계산해요.</p>
         <div class="hs-bar" aria-hidden="true">
           <i class="hs-seg s1" style="width:6%"></i>
           <i class="hs-seg s2" style="width:24%"></i>
@@ -281,7 +280,7 @@
           <i class="hs-seg s4" style="width:40%"></i>
         </div>
         <ul class="hs-list">
-          <li><span class="hs-name"><i class="hs-dot s1"></i>중1 2학기</span><span class="hs-pct">6%</span><b>12점</b></li>
+          <li><span class="hs-name"><i class="hs-dot s1"></i>중1 2학기</span><span class="hs-pct">6%</span><b id="hs-row-mid1">12점</b></li>
           <li><span class="hs-name"><i class="hs-dot s2"></i>중2</span><span class="hs-pct">24%</span><b>48점</b></li>
           <li><span class="hs-name"><i class="hs-dot s3"></i>중3</span><span class="hs-pct">30%</span><b>60점</b></li>
           <li class="hs-sum"><span class="hs-name">일반교과 합계</span><span class="hs-pct">60%</span><b>120점</b></li>
@@ -343,7 +342,7 @@
         <header class="card-head">
           <div>
             <h2 class="card-title">앱 정보</h2>
-            <p class="card-sub">나은찡 대시보드 v1.4.6</p>
+            <p class="card-sub">나은찡 대시보드 v1.4.7</p>
           </div>
         </header>
         <p class="hint">검색에 나오지 않게 noindex로 막아 두었어요. 홈 화면에 추가하면 앱처럼 열려요.</p>
