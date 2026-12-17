@@ -579,16 +579,6 @@
     return { total: total, avg: count ? total / count : null, count: count };
   }
 
-  function previousExam(exam) {
-    var list = state().exams.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
-    var idx = list.findIndex(function (e) { return e.id === exam.id; });
-    if (idx <= 0) return null;
-    for (var i = idx - 1; i >= 0; i--) {
-      if (examSummary(list[i]).avg != null) return list[i];
-    }
-    return null;
-  }
-
   function renderScores() {
     var st = state();
 
@@ -821,16 +811,6 @@
 
   function examCardHtml(exam) {
     var sum = examSummary(exam);
-    var prev = previousExam(exam);
-    var diffTxt = '–', diffCls = '';
-    if (prev && sum.avg != null) {
-      var p = examSummary(prev).avg;
-      if (p != null) {
-        var diff = Math.round((sum.avg - p) * 10) / 10;
-        diffTxt = (diff > 0 ? '▲ ' : diff < 0 ? '▼ ' : '– ') + Math.abs(diff);
-        diffCls = diff > 0 ? 'up' : diff < 0 ? 'down' : '';
-      }
-    }
     return '<section class="card score-card" data-exam-card="' + esc(exam.id) + '">' +
       '<header class="card-head">' +
         '<div>' +
@@ -842,7 +822,6 @@
       '<div class="stat-row">' +
         '<div class="stat"><span>총점</span><strong>' + (sum.count ? sum.total : '–') + '</strong></div>' +
         '<div class="stat"><span>평균</span><strong>' + (sum.avg != null ? (Math.round(sum.avg * 10) / 10) : '–') + '</strong></div>' +
-        '<div class="stat"><span>이전 대비</span><strong class="' + diffCls + '">' + diffTxt + '</strong></div>' +
       '</div>' +
       '<div class="bars">' + scoreBarsHtml(exam) + '</div>' +
       '<p class="empty"' + (hasAnyScore(exam) ? ' hidden' : '') + '>아직 점수가 없어요.</p>' +
